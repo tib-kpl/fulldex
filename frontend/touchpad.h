@@ -16,7 +16,7 @@ struct TouchPad
 {
     // What a finger is on. The values of the buttons are the PAD_* controller buttons
     // they act as (by label: the button marked A is A).
-    enum { NONE = -1, DPAD = -2, MENU = -3, SCREEN = -4, FAST = -5 };
+    enum { NONE = -1, DPAD = -2, MENU = -3, SCREEN = -4, FAST = -5, NAV = -6 };
 
     struct Button
     {
@@ -24,17 +24,23 @@ struct TouchPad
         float x, y, r;     // centre and radius in output pixels (pills use w/h)
         float w, h;        // non-zero: a rounded rectangle instead of a circle
         const char* label;
+        bool hidden = false; // (taken off in the touch controls editor)
     };
 
     TouchLayout::Profile profile;
     bool visible = true;
+    mutable bool navHeld = false; // (a finger on NAV: FULLDEX NAV; set by Apply)
     std::vector<Button> buttons;
     float dpadX = 0, dpadY = 0, dpadR = 0;
+    bool dpadHidden = false;
     int w = 0, h = 0;
 
     std::map<SDL_FingerID, int> fingerOn;          // what each finger went down on
     std::map<SDL_FingerID, SDL_FPoint> fingerAt;   // where each finger is, in output pixels
     std::map<SDL_FingerID, int> lifted;            // up, frames left to count as held (see Up)
+
+    // A portrait phone's controls fit its width and occupy a separate lower panel.
+    static int PortraitHeight(int width, int height) { return height > width ? width / 2 : 0; }
 
     SDL_Texture* labels = nullptr;
     int labelsLanguage = -1;
@@ -45,7 +51,9 @@ struct TouchPad
         if (outW == w && outH == h) return;
         w = outW;
         h = outH;
-        const float u = outH / 10.0f;
+        dpadHidden = false;
+        const bool portrait = outH > outW;
+        const float u = portrait ? outW / 12.0f : outH / 10.0f;
         dpadR = 1.55f * u;
         dpadX = 0.35f * u + dpadR;
         dpadY = outH - 0.45f * u - dpadR;
@@ -63,6 +71,9 @@ struct TouchPad
             // Fast forward while held, beside R: the DS's R stays the game's own button, as on
             // a controller, where fast forward is the right trigger.
             { FAST, outW - 0.35f * u - 2.6f * u - 0.3f * u - 0.8f * u, 0.3f * u + 0.45f * u, 0, 1.6f * u, 0.9f * u, ">>" },
+            // FULLDEX NAV's watch, beside L as fast forward is beside R (last, so the layouts people saved
+            // keep their places).
+            { NAV, 0.35f * u + 2.6f * u + 0.3f * u + 0.8f * u, 0.3f * u + 0.45f * u, 0, 1.6f * u, 0.9f * u, "NAV" },
         };
         // SELECT and START either side of MENU, off the bottom edge where the games put their
         // touch screen's buttons (the Pokedex's, the bag's, a battle's), if they fit there
@@ -75,14 +86,18 @@ struct TouchPad
                     b.y = 0.55f * u;
                     b.w = 1.8f * u;
                 }
+        if (portrait)
+            for (Button& b : buttons)
+                if (b.pad == PAD_LB || b.pad == PAD_RB || b.pad == MENU || b.pad == FAST || b.pad == NAV)
+                    b.y = outH - 5.3f * u;
         if (customise)
         {
             const auto controls = profile.Apply(Geometry(), w, h);
-            dpadX = controls[0].x; dpadY = controls[0].y; dpadR = controls[0].rx;
+            dpadX = controls[0].x; dpadY = controls[0].y; dpadR = controls[0].rx; dpadHidden = controls[0].hidden;
             for (size_t i = 0; i < buttons.size(); ++i)
             {
                 auto& b = buttons[i]; const auto& c = controls[i + 1];
-                b.x = c.x; b.y = c.y;
+                b.x = c.x; b.y = c.y; b.hidden = c.hidden;
                 if (b.w > 0) { b.w = c.rx * 2; b.h = c.ry * 2; }
                 else b.r = c.rx;
             }
@@ -114,15 +129,17 @@ struct TouchPad
     {
         for (const Button& b : buttons)
         {
+            if (b.hidden) continue;
             if (b.w > 0)
             {
                 // A little slack around the small pills.
-                if (fabsf(x - b.x) <= b.w / 2 + h * 0.02f && fabsf(y - b.y) <= b.h / 2 + h * 0.02f) return b.pad;
+                const float slack = std::min(w, h) * 0.02f;
+                if (fabsf(x - b.x) <= b.w / 2 + slack && fabsf(y - b.y) <= b.h / 2 + slack) return b.pad;
             }
             else if ((x - b.x) * (x - b.x) + (y - b.y) * (y - b.y) <= b.r * b.r * 1.3f) return b.pad;
         }
         float dx = x - dpadX, dy = y - dpadY;
-        if (dx * dx + dy * dy <= dpadR * dpadR * 1.2f) return DPAD;
+        if (!dpadHidden && dx * dx + dy * dy <= dpadR * dpadR * 1.2f) return DPAD;
         return NONE;
     }
 
@@ -180,6 +197,7 @@ struct TouchPad
     void Apply(bool btn[], bool& menu) const
     {
         menu = false;
+        navHeld = false;
         for (auto& f : fingerOn)
         {
             const int on = f.second;
@@ -198,6 +216,7 @@ struct TouchPad
                 if (sector >= 5 && sector <= 7) btn[PAD_UP] = true;
             }
             else if (on == MENU) menu = true;
+            else if (on == NAV) navHeld = true;
             else if (on >= 0) btn[on] = true;
         }
     }
@@ -215,7 +234,7 @@ struct TouchPad
         if (labels && labelsLanguage == UiLang::lang) return;
         if (labels) SDL_DestroyTexture(labels);
         labels=nullptr;labelRect.clear();labelsLanguage=UiLang::lang;
-        const char* names[] = { "A", "B", "X", "Y", "L", "R", "SELECT", "START", "MENU", ">>" };
+        const char* names[] = { "A", "B", "X", "Y", "L", "R", "SELECT", "START", "MENU", ">>", "NAV" };
         const int scale = 3;
         Canvas c;
         int x = 0;
@@ -284,9 +303,12 @@ struct TouchPad
         if (!visible) return;
         MakeLabels(r);
         std::vector<SDL_Vertex> v;
-        const SDL_Color idle = { 255, 255, 255, 46 }, down = { 255, 255, 255, 110 }, dark = { 0, 0, 0, 70 };
+        // (Visibility, from the touch controls editor: every alpha scaled by it.)
+        auto fade = [&](Uint8 a) { return (Uint8)(a * profile.visible / 100); };
+        const SDL_Color idle = { 255, 255, 255, fade(46) }, down = { 255, 255, 255, fade(110) }, dark = { 0, 0, 0, fade(70) };
         // D-pad: a cross on a faint disc.
-        Disc(v, dpadX, dpadY, dpadR, dpadR, { 0, 0, 0, 40 });
+        if (!dpadHidden) {
+        Disc(v, dpadX, dpadY, dpadR, dpadR, { 0, 0, 0, fade(40) });
         const float arm = dpadR * 0.36f;
         // (A dark edge around the cross, as around the buttons, so that it shows on light
         // scenery too: towns and snow.)
@@ -302,9 +324,11 @@ struct TouchPad
         if (held[PAD_RIGHT]) armLit(dpadX + arm, dpadY - arm, dpadX + dpadR * 0.92f, dpadY + arm);
         if (held[PAD_UP]) armLit(dpadX - arm, dpadY - dpadR * 0.92f, dpadX + arm, dpadY - arm);
         if (held[PAD_DOWN]) armLit(dpadX - arm, dpadY + arm, dpadX + arm, dpadY + dpadR * 0.92f);
+        }
         for (const Button& b : buttons)
         {
-            bool on = b.pad == MENU ? menuHeld : b.pad == FAST ? FastHeld() : held[b.pad];
+            if (b.hidden) continue;
+            bool on = b.pad == MENU ? menuHeld : b.pad == FAST ? FastHeld() : b.pad == NAV ? navHeld : held[b.pad];
             if (b.w > 0)
             {
                 Pill(v, b.x, b.y, b.w, b.h, dark);
@@ -321,10 +345,11 @@ struct TouchPad
         // Labels.
         for (const Button& b : buttons)
         {
+            if (b.hidden) continue;
             const SDL_Rect& src = labelRect[b.label];
             float s = (b.w > 0 ? b.h * 0.42f : b.r * 0.7f) / src.h;
             SDL_FRect dst = { b.x - src.w * s / 2, b.y - src.h * s / 2, src.w * s, src.h * s };
-            SDL_SetTextureAlphaMod(labels, 170);
+            SDL_SetTextureAlphaMod(labels, fade(170));
             SDL_RenderCopyF(r, labels, &src, &dst);
         }
     }

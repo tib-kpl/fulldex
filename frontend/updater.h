@@ -1,5 +1,5 @@
 // Updates for the all-games program on a PC, a Mac, an iPhone (pc_launcher.cpp) and the Switch
-// (switch_platform.cpp): the newest release of its own download on github.com/mamesj/pokemon-fulldex,
+// (switch_platform.cpp): the newest release of its own download on github.com/mamesj/fulldex,
 // checked against that release's SHA256SUMS.txt before anything is replaced. Windows, Linux (the
 // unpacked download and the AppImage) and the Switch put the new version in place, keeping the
 // old one; a Mac and an iPhone only say that there is one and open its page. (The Android app
@@ -15,6 +15,7 @@ namespace Updater
 struct Release
 {
     std::string asset, url, sumsUrl, page, tag;
+    std::string notes; // the release's notes as written on GitHub (Markdown)
     long long updated = 0; // the asset's upload time (seconds since 1970, UTC)
 };
 std::string Sha256Hex(const std::string& data);
@@ -44,6 +45,7 @@ struct Status
     State state = State::Idle;
     std::string text;  // for the settings page's CHECK FOR UPDATES (the list's font: capitals)
     std::string page;  // the release's page
+    std::string notes; // the newest release's notes (Markdown), for What's New
     bool canInstall = false;
     long long currentBuild = 0, availableBuild = 0;
     unsigned serial = 0; // changes with every new state

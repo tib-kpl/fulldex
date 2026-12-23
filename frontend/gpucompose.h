@@ -24,6 +24,7 @@ public:
     {
         uint32_t bg = 0;
         if (scene.bgScreen >= 0) bg = screens[scene.bgScreen].pixels[scene.bgY * 256 + scene.bgX] & 0xFFFFFF;
+        else if (scene.bgColor) bg = scene.bgColor & 0xFFFFFF;
         const bool useWide = scene.wide && !scene.narrow && wide && wide->pixels && wide->w > 0 && wide->h > 0;
         const MergedView v = MergedMakeView(outW, outH);
 
@@ -34,7 +35,11 @@ public:
         if (useWide) DrawWide(scene, screens, outW, outH, v, smooth, *wide);
         else if (scene.edgeFill && !scene.items.empty() && scene.items[0].screen >= 0) DrawEdgeFill(screens[scene.items[0].screen], outW, v);
         else if ((scene.softBars || (scene.wide && scene.narrow)) && !scene.items.empty() && scene.items[0].screen >= 0 && v.originX > 0)
-            DrawNarrowBars(screens[scene.items[0].screen], outW, outH, v, scene.wide && scene.narrow);
+        {
+            const bool held = scene.wide && scene.narrow && wide && MergedHeldWorld(*wide, screens[scene.items[0].screen], outW, outH);
+            if (held) DrawWide(scene, screens, outW, outH, v, smooth, *wide);
+            DrawNarrowBars(scene, screens[scene.items[0].screen], outW, outH, v, scene.wide && scene.narrow, held);
+        }
 
         int slot = 0;
         bool first = true;
@@ -89,13 +94,30 @@ public:
             {
                 SDL_SetRenderDrawBlendMode(R, el.alpha == 255 ? SDL_BLENDMODE_NONE : SDL_BLENDMODE_BLEND);
                 SDL_SetRenderDrawColor(R, (el.keys[0] >> 16) & 0xFF, (el.keys[0] >> 8) & 0xFF, el.keys[0] & 0xFF, el.alpha);
-                SDL_RenderFillRect(R, &dst);
+                if (el.borderRadius <= 0)
+                    SDL_RenderFillRect(R, &dst);
+                else
+                {
+                    // With its corners rounded like its outline (as MergedCompose draws it): filled
+                    // square, it covered the outline's corners.
+                    Spans.clear();
+                    const float r = el.borderRadius * v.unit;
+                    for (int y = dst.y; y < dst.y + dst.h; y++)
+                    {
+                        int xa = dst.x, xb = dst.x + dst.w;
+                        RoundedRowExtent(dst.x, dst.y, dst.w, dst.h, r, y, xa, xb);
+                        if (xb > xa) Spans.push_back({ xa, y, xb - xa, 1 });
+                    }
+                    SDL_RenderFillRects(R, Spans.data(), (int)Spans.size());
+                }
                 continue;
             }
             const ScreenImage& src = screens[el.screen];
 
-            const bool nearest = el.crisp || !smooth;
-            const bool keyed = el.keys[0] != 0xFFFFFFFF;
+            const bool nearest = MergedNearest(el, v.unit * el.scale, smooth);
+            // (Sharp pixels at an uneven scale: MergedSharp.)
+            const bool sharp = nearest && MergedSharp(s * el.stretchX, s);
+            const bool keyed = el.keys[0] != 0xFFFFFFFF || el.keyGrey;
             const bool spriteKey = el.dropSpriteCorner > 0 && src.flags;
             const bool plain = !(el.drop && src.flags) && !keyed && !spriteKey && el.alpha == 255 && el.cutX >= 256 && !el.holeCount;
             const int slotIndex = slot++;
@@ -113,16 +135,18 @@ public:
             if (!overWorld && cached.hasSig && cached.sig == sig)
             {
                 SDL_SetTextureBlendMode(tex, plain ? SDL_BLENDMODE_NONE : (!nearest && slotIndex < (int)CachedPremul.size() && CachedPremul[slotIndex]) ? Premultiplied : SDL_BLENDMODE_BLEND);
-                DrawPiece(tex, dst, el);
+                DrawPiece(tex, dst, el, sharp ? slotIndex : -1);
+                if (sharp) DrawCrisp(el, src, dst, slotIndex, keyed);
                 continue;
             }
-            cached.hasSig = !overWorld;
+            cached.hasSig = false;
             cached.sig = sig;
             const auto tu = std::chrono::steady_clock::now();
+            bool uploaded = false;
             if (plain)
             {
                 SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_NONE);
-                SDL_UpdateTexture(tex, nullptr, src.pixels + el.sy * 256 + el.sx, 256 * 4);
+                uploaded = SDL_UpdateTexture(tex, nullptr, src.pixels + el.sy * 256 + el.sx, 256 * 4) == 0;
             }
             else
             {
@@ -133,6 +157,23 @@ public:
                 CachedPremul[slotIndex] = premul;
                 Buf.resize((size_t)el.sw * el.sh);
                 const uint32_t al = el.alpha;
+                bool worldMapReady = false;
+                auto worldCovers = [&](int x, int y) {
+                    // (Only backdrop pixels need the mapping. Build it once if any occur;
+                    // each column/row then reuses exactly the original sample coordinate.)
+                    if (!worldMapReady)
+                    {
+                        WorldColumns.resize(el.sw); WorldRows.resize(el.sh);
+                        for (int i = 0; i < el.sw; i++)
+                            WorldColumns[i] = (int)std::floor(MergedWideX(v.originX + (el.sx + i + 0.5f) * v.unit, wide->w, outW, outH));
+                        for (int i = 0; i < el.sh; i++)
+                            WorldRows[i] = (int)((v.originY + (el.sy + i + 0.5f) * v.unit) * wide->h / outH);
+                        worldMapReady = true;
+                    }
+                    const int wx = WorldColumns[x], wy = WorldRows[y];
+                    return wx >= 0 && wx < wide->w && wy >= 0 && wy < wide->h &&
+                        (wide->pixels[(size_t)wy * wide->w + wx] >> 24) != 0;
+                };
                 for (int y = 0; y < el.sh; y++)
                 {
                     const int sy = el.sy + y;
@@ -145,7 +186,7 @@ public:
                         bool skip = el.Skips(el.sx + x, sy) ||
                             (el.drop && frow && (LayerClass(frow[x]) & el.drop)) ||
                             (overWorld && frow && LayerClass(frow[x]) == LAYER_BACKDROP &&
-                                MergedWideCovers(*wide, v, outW, outH, el.sx + x, sy)) ||
+                                worldCovers(x, y)) ||
                             (spriteKey && LayerClass(frow[x]) == LAYER_OBJ && std::min(x, el.sw - 1 - x) < el.dropSpriteCorner &&
                                 std::min(y, el.sh - 1 - y) < el.dropSpriteCorner) ||
                             (keyed && MergedKeyed(el, c) &&
@@ -159,11 +200,18 @@ public:
                             out[x] = (al << 24) | c;
                     }
                 }
-                SDL_UpdateTexture(tex, nullptr, Buf.data(), el.sw * 4);
+                uploaded = SDL_UpdateTexture(tex, nullptr, Buf.data(), el.sw * 4) == 0;
             }
+            cached.hasSig = uploaded && !overWorld; // (A failed upload retries next frame.)
             (overWorld ? UnderWorldMs : UploadMs) += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - tu).count();
             Uploads++;
-            DrawPiece(tex, dst, el);
+            DrawPiece(tex, dst, el, sharp ? slotIndex : -1);
+            if (sharp) DrawCrisp(el, src, dst, slotIndex, keyed);
+        }
+        if (!useWide && scene.edgeFill && !scene.items.empty() && scene.items[0].screen >= 0)
+        {
+            DrawEdgeCover(screens[scene.items[0].screen], v);
+            if (scene.wideBox[0] >= 0) DrawWideBox(screens[scene.items[0].screen], v, scene.wideBox[0], scene.wideBox[1], smooth);
         }
     }
 
@@ -183,8 +231,105 @@ private:
         return x.t;
     }
 
-    void DrawPiece(SDL_Texture* tex, const SDL_Rect& dst, const Element& el)
+    // TEXT STAYS SHARP (GitHub #183): a piece drawn with MergedSharp's even pixels has its
+    // seams blended, which softened the text of message boxes and menus. Its 2D background
+    // layers (the game's text boxes, menus and windows: they do not move with the camera, so
+    // they cannot shimmer) are drawn again over it with nearest pixels, as before 1.6.
+    void DrawCrisp(const Element& el, const ScreenImage& src, const SDL_Rect& dst, int slotIndex, bool keyed)
     {
+        if (!src.flags || el.alpha != 255) return;
+        if ((int)Crisp.size() <= slotIndex) { Crisp.resize(slotIndex + 1); CrispAny.resize(slotIndex + 1, 0); }
+        Tex& x = Crisp[slotIndex];
+        SDL_Texture* t = Make(x, el.sw, el.sh);
+        if (!t) return;
+        uint64_t h = 1469598103934665603ull;
+        auto mix = [&h](uint64_t v) { h = (h ^ v) * 1099511628211ull; };
+        mix((uint64_t)(el.screen + 1) << 48 | (uint64_t)el.sx << 32 | (uint64_t)el.sy << 16 | (uint64_t)el.sw);
+        mix((uint64_t)el.sh << 32 | (uint64_t)el.drop << 16 | (keyed ? 1u : 0u));
+        for (uint32_t k : el.keys) mix(k);
+        mix((uint64_t)el.keyTolerance << 32 | (uint32_t)el.keyRing);
+        mix((uint64_t)(uint32_t)el.keyGrey);
+        mix((uint64_t)el.cutX << 32 | (uint32_t)el.cutY);
+        mix((uint32_t)el.holeCount);
+        for (int i = 0; i < el.holeCount; i++)
+            for (int j = 0; j < 4; j++) mix((uint32_t)el.holes[i][j]);
+        for (int y = 0; y < el.sh; y++)
+        {
+            const uint32_t* row = src.pixels + (el.sy + y) * 256 + el.sx;
+            const uint8_t* f = src.flags + (el.sy + y) * 256 + el.sx;
+            for (int i = 0; i < el.sw; i++) mix((uint64_t)f[i] << 32 | row[i]);
+        }
+        if (!x.hasSig || x.sig != h)
+        {
+            x.hasSig = false;
+            x.sig = h;
+            CrispBuf.assign((size_t)el.sw * el.sh, 0);
+            bool any = false;
+            for (int y = 0; y < el.sh; y++)
+                for (int i = 0; i < el.sw; i++)
+                {
+                    const int sx = el.sx + i, sy = el.sy + y;
+                    const uint8_t lc = LayerClass(src.flags[sy * 256 + sx]);
+                    if (lc < 1 || lc > 0x0F || (el.drop & lc) || el.Skips(sx, sy)) continue;
+                    const uint32_t c = src.pixels[sy * 256 + sx] & 0xFFFFFF;
+                    if (keyed && MergedKeyed(el, c) &&
+                        (!el.keyRing || std::min({ i, el.sw - 1 - i, y, el.sh - 1 - y }) < el.keyRing))
+                        continue;
+                    CrispBuf[(size_t)y * el.sw + i] = 0xFF000000 | c;
+                    any = true;
+                }
+            if (SDL_UpdateTexture(t, nullptr, CrispBuf.data(), el.sw * 4) != 0) return;
+            x.hasSig = true;
+            CrispAny[slotIndex] = any;
+        }
+        if (!CrispAny[slotIndex]) return;
+        SDL_SetTextureScaleMode(t, SDL_ScaleModeNearest);
+        SDL_SetTextureBlendMode(t, SDL_BLENDMODE_BLEND);
+        if (el.flipX || el.flipY)
+            SDL_RenderCopyEx(R, t, nullptr, &dst, 0.0, nullptr,
+                (SDL_RendererFlip)((el.flipX ? SDL_FLIP_HORIZONTAL : 0) | (el.flipY ? SDL_FLIP_VERTICAL : 0)));
+        else
+            SDL_RenderCopy(R, t, nullptr, &dst);
+    }
+
+    void DrawPiece(SDL_Texture* tex, const SDL_Rect& dst, const Element& el, int sharpSlot = -1)
+    {
+        // SHARP PIXELS AT AN UNEVEN SCALE (MergedSharp): the piece is first blown up a whole
+        // number of times with nearest pixels, into a texture of its own, and that is drawn
+        // filtered to its place, so that only the seams between pixels are blended.
+        int tw = 0, th = 0;
+        if (sharpSlot >= 0 && SDL_RenderTargetSupported(R) &&
+            SDL_QueryTexture(tex, nullptr, nullptr, &tw, &th) == 0 && tw > 0 && th > 0)
+        {
+            const int k = std::clamp((int)std::ceil(std::max((float)dst.w / tw, (float)dst.h / th)), 1, 8);
+            if ((int)Sharp.size() <= sharpSlot) Sharp.resize(sharpSlot + 1);
+            Tex& x = Sharp[sharpSlot];
+            if (!x.t || x.w != tw * k || x.h != th * k)
+            {
+                if (x.t) SDL_DestroyTexture(x.t);
+                x.t = SDL_CreateTexture(R, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_TARGET, tw * k, th * k);
+                x.w = tw * k;
+                x.h = th * k;
+            }
+            SDL_BlendMode mode = SDL_BLENDMODE_BLEND;
+            SDL_GetTextureBlendMode(tex, &mode);
+            SDL_Texture* was = SDL_GetRenderTarget(R);
+            if (x.t && SDL_SetRenderTarget(R, x.t) == 0)
+            {
+                SDL_SetTextureScaleMode(tex, SDL_ScaleModeNearest);
+                SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_NONE);
+                const bool copied = SDL_RenderCopy(R, tex, nullptr, nullptr) == 0;
+                SDL_SetTextureBlendMode(tex, mode);
+                SDL_SetRenderTarget(R, was);
+                // (An enhancement failure must not replace fresh source pixels with an old target.)
+                if (copied)
+                {
+                    SDL_SetTextureScaleMode(x.t, SDL_ScaleModeLinear);
+                    SDL_SetTextureBlendMode(x.t, mode);
+                    tex = x.t;
+                }
+            }
+        }
         // (A mirrored piece, as MergedCompose draws it: the message box's closing edge in
         // the battle strip was drawn the wrong way round here, a dark line beside the text.)
         if (el.flipX || el.flipY)
@@ -204,6 +349,7 @@ private:
         mix((uint64_t)el.sh << 32 | (uint64_t)el.alpha << 24 | (uint64_t)el.drop << 16 | (plain ? 1u : 0u) | (nearest ? 2u : 0u));
         for (uint32_t k : el.keys) mix(k);
         mix((uint64_t)el.keyTolerance << 32 | (uint32_t)el.keyRing);
+        mix((uint64_t)(uint32_t)el.keyGrey);
         mix((uint64_t)el.cutX << 32 | (uint32_t)el.cutY);
         mix((uint64_t)el.dropSpriteCorner << 32 | (uint32_t)el.holeCount);
         for (int i = 0; i < el.holeCount; i++)
@@ -246,13 +392,24 @@ private:
         if (!tex) return;
         SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_NONE);
         SDL_SetTextureScaleMode(tex, smooth ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
-        const auto t0 = std::chrono::steady_clock::now();
-        const uint32_t* px = wide.placed ? wide.pixels
-            : MergedFillWideHoles(wide, (int)std::floor(v.originX * wide.w / outW),
-                  (int)std::ceil((v.originX + 256 * v.unit) * wide.w / outW), WideFilled);
-        SDL_UpdateTexture(tex, nullptr, px, wide.w * 4);
-        WideUploadMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
-        WideUploads++;
+        const int fillX0 = (int)std::floor(MergedWideX(v.originX, wide.w, outW, outH));
+        const int fillX1 = (int)std::ceil(MergedWideX(v.originX + 256 * v.unit, wide.w, outW, outH));
+        // (A game can publish its world every other frame. Keep the uploaded picture while
+        // the producer's serial and the hole-fill boundaries stay the same. Fades and 2D
+        // pieces still draw every frame; untracked/battle pictures always upload.)
+        if (wide.placed || !wide.serial || !WideTex.hasSig || WideTex.sig != wide.serial ||
+            fillX0 != WideFillX0 || fillX1 != WideFillX1)
+        {
+            const auto t0 = std::chrono::steady_clock::now();
+            const uint32_t* px = wide.placed ? wide.pixels
+                : MergedFillWideHoles(wide, fillX0, fillX1, WideFilled);
+            const bool uploaded = SDL_UpdateTexture(tex, nullptr, px, wide.w * 4) == 0;
+            WideTex.hasSig = uploaded && !wide.placed && wide.serial != 0;
+            WideTex.sig = wide.serial;
+            WideFillX0 = fillX0; WideFillX1 = fillX1;
+            WideUploadMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+            WideUploads++;
+        }
         if (wide.placed)
         {
             // The widened top screen, at its place in the view.
@@ -264,7 +421,10 @@ private:
         int k = 255;
         if (wide.fadeMode == 2) k = 255 * (16 - wide.fade) / 16;
         SDL_SetTextureColorMod(tex, k, k, k);
-        SDL_RenderCopy(R, tex, nullptr, nullptr);
+        int x0, x1;
+        MergedViewColumns(outW, outH, x0, x1);
+        const SDL_Rect worldRect = { x0, 0, x1 - x0, outH };
+        SDL_RenderCopy(R, tex, nullptr, &worldRect);
         if (wide.fadeMode == 1 && wide.fade)
         {
             SDL_SetRenderDrawBlendMode(R, SDL_BLENDMODE_BLEND);
@@ -276,6 +436,20 @@ private:
         if (!top.flags) return;
         const int left = (int)v.originX, right = (int)(v.originX + 256 * v.unit);
         const int y0 = (int)v.originY, h = (int)(192 * v.unit + 0.5f);
+        // Rows of the top screen that are only black backdrop (a door's wipe): black across the view.
+        {
+            SDL_SetRenderDrawBlendMode(R, SDL_BLENDMODE_NONE);
+            SDL_SetRenderDrawColor(R, 0, 0, 0, 255);
+            for (int y = 0; y < 192;)
+            {
+                if (!MergedBlankRow(top, y)) { y++; continue; }
+                int e = y;
+                while (e < 192 && MergedBlankRow(top, e)) e++;
+                const SDL_Rect r = { 0, y0 + (int)(y * v.unit), outW, (int)(e * v.unit + 0.5f) - (int)(y * v.unit) };
+                SDL_RenderFillRect(R, &r);
+                y = e;
+            }
+        }
         // Each row's continuation is rgb * eva / 16 + world * evb / 16 (see EdgeContinuation):
         // drawn premultiplied, with evb / 16 as the alpha that the world below is multiplied
         // by. Where the renderer can't blend that way, the usual blending comes close.
@@ -287,16 +461,23 @@ private:
             // A 16-pixel-wide texture per side, repeated outwards from the screen's edge: a
             // row that goes on as a pattern has its 16 edge pixels in it, any other row its
             // one colour 16 times.
-            bool any = false;
+            bool any = false, anyInner = false;
             for (int y = 0; y < 192; y++)
             {
                 const EdgeContinuation c = MergedEdgeContinuation(scene, top, y, side);
                 any |= !c.none();
+                // (Continued from the next column in: the outermost column, the 3D world alone,
+                // is covered by the same, or a slit shows at the screen's edge. Elsewhere: left as it is.)
+                const bool inner = !c.none() && MergedEdgeColumn(top, y, side) != (side ? 255 : 0);
+                anyInner |= inner;
+                EdgeIn[y] = EdgeCustomFailed ? 0u : 0xFF000000u;
                 uint32_t* row = &Edge[y * 16];
                 if (c.pattern)
                 {
+                    const int from = c.row >= 0 ? c.row : y; // (another of the band's rows where a sprite is over this one's edge)
+                    if (inner) EdgeIn[y] = (EdgeCustomFailed ? 0xFF000000u : 0u) | (top.pixels[from * 256 + (side ? 239 : 16)] & 0xFFFFFF);
                     for (int k = 0; k < 16; k++)
-                        row[k] = (EdgeCustomFailed ? 0xFF000000u : 0u) | (top.pixels[y * 256 + (side ? 240 : 0) + k] & 0xFFFFFF);
+                        row[k] = (EdgeCustomFailed ? 0xFF000000u : 0u) | (top.pixels[from * 256 + (side ? 240 : 0) + k] & 0xFFFFFF);
                     continue;
                 }
                 uint32_t r = (c.rgb >> 16) & 0xFF, g = (c.rgb >> 8) & 0xFF, b = c.rgb & 0xFF;
@@ -321,6 +502,7 @@ private:
                     px = (uint32_t)(a * 255 / 16) << 24 | r << 16 | g << 8 | b;
                 }
                 std::fill(row, row + 16, px);
+                if (inner) EdgeIn[y] = px;
             }
             if (!any) continue;
             const float barW = side == 0 ? (float)left : (float)(outW - right);
@@ -352,10 +534,20 @@ private:
                 const SDL_FRect dst = { x0, (float)y0, x1 - x0, (float)h };
                 SDL_RenderCopyF(R, e, &src, &dst);
             }
+            if (anyInner)
+                if (SDL_Texture* in = Make(EdgeInTex[side], 1, 192))
+                {
+                    SDL_SetTextureBlendMode(in, EdgeCustomFailed ? SDL_BLENDMODE_BLEND : EdgeMode);
+                    SDL_SetTextureScaleMode(in, SDL_ScaleModeNearest);
+                    SDL_UpdateTexture(in, nullptr, EdgeIn, 4);
+                    const SDL_FRect dst = { side ? v.originX + 255 * v.unit : v.originX, (float)y0, v.unit, (float)h };
+                    SDL_RenderCopyF(R, in, nullptr, &dst);
+                }
         }
-        // The weather's particles beside the screen (Scene::weatherObj): the top screen's
-        // sprites, drawn again one screen width to the left and to the right.
-        if (scene.weatherObj && (left > 0 || right < outW))
+        // The weather's particles beside the screen (Scene::weatherObj, weatherRepeat): the top
+        // screen's sprites (or the backgrounds named), drawn again one screen width to the left
+        // and to the right.
+        if (const uint8_t classes = scene.WeatherClasses(); classes && (left > 0 || right < outW))
         {
             // (Rows where 2D is continued beside the screen are left out.)
             for (int side = 0; side < 2; side++)
@@ -373,7 +565,9 @@ private:
                     for (int x = 0; x < 256; x++)
                     {
                         const int i = y * 256 + x;
-                        row[x] = LayerClass(top.flags[i]) == LAYER_OBJ ? 0xFF000000u | (top.pixels[i] & 0xFFFFFF) : 0u;
+                        const uint8_t lc = LayerClass(top.flags[i]);
+                        row[x] = (lc & classes) ? 0xFF000000u | (top.pixels[i] & 0xFFFFFF)
+                            : scene.weatherBg && lc == scene.weatherBg ? 0xC0000000u | (top.pixels[i] & 0xFFFFFF) : 0u; // (see Scene::weatherBg)
                     }
                 }
                 SDL_SetTextureBlendMode(w, SDL_BLENDMODE_BLEND);
@@ -387,17 +581,20 @@ private:
     }
 
     // The bars beside a 4:3 picture on a wide view (MergedNarrowBars): a colour per row.
-    void DrawNarrowBars(const ScreenImage& top, int outW, int outH, const MergedView& v, bool calm)
+    void DrawNarrowBars(const Scene& scene, const ScreenImage& top, int outW, int outH, const MergedView& v, bool calm, bool held = false)
     {
         uint32_t bars[2][192];
         MergedNarrowBars(top, bars[0], bars[1], calm);
+        // (Over the held world only the band's rows: see MergedHeldWorld.)
+        if (held) std::fill(&bars[0][0], &bars[0][0] + 2 * 192, 0u);
+        if (calm) MergedNarrowBands(scene, top, bars[0], bars[1]);
         const int left = (int)v.originX, right = (int)(v.originX + 256 * v.unit);
         const float y0 = v.originY, h = 192 * v.unit;
         for (int side = 0; side < 2; side++)
         {
             SDL_Texture* t = Make(NarrowTex[side], 1, 192);
             if (!t) continue;
-            SDL_SetTextureBlendMode(t, SDL_BLENDMODE_NONE);
+            SDL_SetTextureBlendMode(t, held ? SDL_BLENDMODE_BLEND : SDL_BLENDMODE_NONE);
             SDL_SetTextureScaleMode(t, SDL_ScaleModeNearest);
             SDL_UpdateTexture(t, nullptr, bars[side], 4);
             const SDL_FRect dst = side == 0 ? SDL_FRect { 0, y0, (float)left, h } : SDL_FRect { (float)right, y0, (float)(outW - right), h };
@@ -436,6 +633,63 @@ private:
         }
     }
 
+    // After the screen: its own black outermost columns beside an edge fill take the bar's
+    // colour (EdgeFillInset, as MergedCompose does), two columns a side, the rest left clear.
+    void DrawEdgeCover(const ScreenImage& top, const MergedView& v)
+    {
+        const int left = (int)v.originX, right = (int)(v.originX + 256 * v.unit);
+        if (left <= 0) return;
+        const int y0 = (int)v.originY, h = (int)(192 * v.unit + 0.5f), w = (int)(2 * v.unit + 0.5f);
+        for (int side = 0; side < 2; side++)
+        {
+            bool any = false;
+            for (int y = 0; y < 192; y++)
+            {
+                const int inset = EdgeFillInset(top, y, side);
+                const uint32_t c = EdgeFillColour(top, y, side) & 0xFFFFFF;
+                for (int x = 0; x < 2; x++)
+                {
+                    // Column 0 is the screen's column 0 on the left side, its column 254 on the right.
+                    const bool on = side ? x >= 2 - inset : x < inset;
+                    Cover[y * 2 + x] = on ? 0xFF000000 | c : 0;
+                    any |= on;
+                }
+            }
+            if (!any) continue;
+            SDL_Texture* t = Make(CoverTex[side], 2, 192);
+            if (!t) continue;
+            SDL_SetTextureBlendMode(t, SDL_BLENDMODE_BLEND);
+            SDL_SetTextureScaleMode(t, SDL_ScaleModeNearest);
+            SDL_UpdateTexture(t, nullptr, Cover, 2 * 4);
+            const SDL_Rect dst = side == 0 ? SDL_Rect { left, y0, w, h } : SDL_Rect { right - w, y0, w, h };
+            SDL_RenderCopy(R, t, nullptr, &dst);
+        }
+    }
+
+    // A text box widened to the view (Scene::wideBox), over the screen: its rows as WideBoxPixel
+    // gives them, one texture from `shift` columns left of the screen to as far right of it.
+    void DrawWideBox(const ScreenImage& top, const MergedView& v, int y0, int y1, bool smooth)
+    {
+        const int shift = WideBoxShift(v.originX, v.unit);
+        if (shift <= 0 || y0 < 0 || y1 >= 192 || y1 < y0) return;
+        const int w = 256 + 2 * shift, h = y1 - y0 + 1;
+        BoxBuf.resize((size_t)w * h);
+        for (int y = 0; y < h; y++)
+        {
+            const WideBoxRow f = WideBoxFill(top, y0 + y);
+            for (int x = 0; x < w; x++)
+                BoxBuf[(size_t)y * w + x] = 0xFF000000 | WideBoxPixel(top, y0 + y, x - shift, shift, f);
+        }
+        SDL_Texture* t = Make(BoxTex, w, h);
+        if (!t) return;
+        SDL_SetTextureBlendMode(t, SDL_BLENDMODE_NONE);
+        SDL_SetTextureScaleMode(t, smooth ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
+        SDL_UpdateTexture(t, nullptr, BoxBuf.data(), w * 4);
+        const SDL_Rect dst = { (int)(v.originX - shift * v.unit), (int)(v.originY + y0 * v.unit),
+                               (int)(w * v.unit + 0.5f), (int)(h * v.unit + 0.5f) };
+        SDL_RenderCopy(R, t, nullptr, &dst);
+    }
+
 public:
     // Time spent handing the widescreen picture to the renderer (for the frontend's timing line).
     double WideUploadMs = 0;
@@ -449,12 +703,22 @@ private:
     SDL_Renderer* R;
     SDL_BlendMode Premultiplied;
     std::vector<Tex> Slots;
+    std::vector<Tex> Sharp; // (each slot's piece blown up for MergedSharp)
+    std::vector<Tex> Crisp;          // (each sharp slot's 2D layers, nearest: DrawCrisp)
+    std::vector<uint8_t> CrispAny;
+    std::vector<uint32_t> CrispBuf;
     std::vector<bool> CachedPremul; // (each slot's last blend mode, for a texture not uploaded again)
-    Tex WideTex, EdgeTex[2], FillTex[2], NarrowTex[2], WeatherTex[2];
+    Tex WideTex, EdgeTex[2], EdgeInTex[2], FillTex[2], CoverTex[2], NarrowTex[2], WeatherTex[2];
+    int WideFillX0 = 0, WideFillX1 = 0;
     uint32_t Fill[16 * 192];
+    uint32_t Cover[2 * 192];
+    Tex BoxTex;
+    std::vector<uint32_t> BoxBuf;
     std::vector<SDL_Rect> Spans;
     std::vector<uint32_t> Buf, WideFilled;
+    std::vector<int> WorldColumns, WorldRows;
     uint32_t Edge[16 * 192];
+    uint32_t EdgeIn[192]; // the screen's own outermost column, where a row is continued from the next one in
     uint32_t Weather[256 * 192];
     SDL_BlendMode EdgeMode = SDL_BLENDMODE_INVALID;
     bool EdgeCustomFailed = false;

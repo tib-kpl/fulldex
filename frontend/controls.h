@@ -22,9 +22,17 @@
 #include <cstring>
 #include <string>
 #include <vector>
+#include "config_lines.h"
 
 namespace Controls
 {
+// Steam reserves Guide for its overlay, so a new Deck setup needs another menu button.
+inline bool SteamDeck()
+{
+    const char* value = SDL_getenv("SteamDeck");
+    return value && !strcmp(value, "1");
+}
+
 
 enum Action
 {
@@ -34,6 +42,7 @@ enum Action
     SWAP,  // swaps which screen is large (with STICK TOUCH CURSOR on a controller)
     SAVE,  // quick save state (one slot per game)
     LOAD,  // quick load state
+    RESET, // restart immediately; unassigned until explicitly chosen
     COUNT
 };
 
@@ -53,14 +62,14 @@ enum
 inline const char* ActionKey(int a)
 {
     static const char* k[COUNT] = { "a", "b", "x", "y", "l", "r", "start", "select", "up", "down", "left", "right",
-                                    "menu", "fast", "swap", "save", "load" };
+                                    "menu", "fast", "swap", "save", "load", "reset" };
     return a >= 0 && a < COUNT ? k[a] : "";
 }
 
 inline const char* ActionName(int a)
 {
     static const char* n[COUNT] = { "A", "B", "X", "Y", "L", "R", "START", "SELECT", "UP", "DOWN", "LEFT", "RIGHT",
-                                    "PAUSE MENU", "FAST FORWARD", "SWAP SCREENS", "SAVE STATE", "LOAD STATE" };
+                                    "PAUSE MENU", "FAST FORWARD", "SWAP SCREENS", "SAVE STATE", "LOAD STATE", "RESET GAME" };
     return a >= 0 && a < COUNT ? n[a] : "";
 }
 
@@ -107,6 +116,39 @@ inline int StyleOf(SDL_GameController* c)
     default:
         return XBOX;
     }
+}
+
+// Which controller to draw (CONTROLS' preview, ui_settings.h DrawPad): its shape and where its
+// buttons are. Plain shapes, not any maker's design.
+enum Kind { K_XBOX, K_PLAYSTATION, K_PRO, K_JOYCONS, K_JOYCON, K_HANDHELD };
+
+inline int KindOf(SDL_GameController* c)
+{
+#ifdef __SWITCH__
+    // (The Switch's own controllers: SDL names no type for them. Held as one, or a Pro Controller.)
+    if (c && SDL_GameControllerGetType(c) == SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_PRO) return K_PRO;
+    return K_HANDHELD;
+#endif
+    if (!c) return K_XBOX;
+    switch (SDL_GameControllerGetType(c))
+    {
+    case SDL_CONTROLLER_TYPE_PS3:
+    case SDL_CONTROLLER_TYPE_PS4:
+    case SDL_CONTROLLER_TYPE_PS5:
+        return K_PLAYSTATION;
+    case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_PRO: return K_PRO;
+#if SDL_VERSION_ATLEAST(2, 24, 0)
+    case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_PAIR: return K_JOYCONS;
+    case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_LEFT:
+    case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT: return K_JOYCON;
+#endif
+    default: return K_XBOX;
+    }
+}
+inline const char* KindName(int k)
+{
+    static const char* n[] = { "XBOX-STYLE CONTROLLER", "PLAYSTATION-STYLE CONTROLLER", "PRO CONTROLLER", "JOY-CON PAIR", "ONE JOY-CON", "SWITCH HANDHELD" };
+    return k >= 0 && k <= K_HANDHELD ? n[k] : n[0];
 }
 
 // As printed on the controller. (SDL gives A to the bottom button of an Xbox or PlayStation pad
@@ -177,6 +219,7 @@ inline const char* ActionHint(int a)
     case SWAP: return "SWAPS WHICH SCREEN IS LARGE";
     case SAVE: return "SAVES TO THE QUICK SLOT";
     case LOAD: return "LOADS THE QUICK SLOT";
+    case RESET: return "RESTARTS NOW; UNSAVED PROGRESS IS LOST";
     default: return nullptr;
     }
 }
@@ -265,6 +308,7 @@ struct Bindings
     // The action a key does, or -1.
     int ActionOfKey(int sc) const
     {
+        if (sc <= 0) return -1; // (0: an action's key cleared, ClearKey)
         for (int a = 0; a < COUNT; a++)
             if (Key(a) == sc) return a;
         return -1;
@@ -294,6 +338,11 @@ struct Bindings
             }
         pad[a] = in;
     }
+    // No key or button at all (CONTROLS' CLEAR BINDING; only Fulldex's own shortcuts: FAST, SWAP,
+    // SAVE, LOAD). A key of 0 is SDL's unknown one, never pressed, shown as "-".
+    static bool Clearable(int a) { return a == FAST || a == SWAP || a == SAVE || a == LOAD || a == RESET; }
+    void ClearKey(int a) { if (Clearable(a)) key[a] = 0; }
+    void ClearPad(int a) { if (Clearable(a)) pad[a] = PAD_NONE; }
     void SetKey(int a, int sc)
     {
         const int old = Key(a);
@@ -314,7 +363,7 @@ struct Bindings
                 if (isKey)
                 {
                     const int sc = atoi(v.c_str());
-                    key[a] = sc > 0 && sc < SDL_NUM_SCANCODES ? sc : -1;
+                    key[a] = v == "0" && Clearable(a) ? 0 : sc > 0 && sc < SDL_NUM_SCANCODES ? sc : -1;
                 }
                 else if (v == "none") pad[a] = PAD_NONE;
                 else pad[a] = InputFromKey(v);
@@ -335,16 +384,12 @@ struct Bindings
     bool SaveTo(const std::string& path) const
     {
         std::vector<std::string> keep;
-        if (FILE* f = fopen(path.c_str(), "r"))
+        if (!ConfigLines::ForEach(path, [&](const std::string& line) {
+            if (line.compare(0, 8, "map_key_") && line.compare(0, 8, "map_pad_")) keep.push_back(line);
+        }))
         {
-            char buf[1024];
-            while (fgets(buf, sizeof buf, f))
-            {
-                std::string l = buf;
-                while (!l.empty() && (l.back() == '\n' || l.back() == '\r')) l.pop_back();
-                if (l.compare(0, 8, "map_key_") && l.compare(0, 8, "map_pad_")) keep.push_back(l);
-            }
-            fclose(f);
+            fprintf(stderr, "[settings] %s could not be read completely: the controls were not saved, the file is left as it is\n", path.c_str());
+            return false;
         }
         FILE* f = fopen(path.c_str(), "w");
         if (!f) return false;
@@ -363,19 +408,15 @@ struct Bindings
     {
         Reset();
         byLabel = true;
-        FILE* f = fopen(path.c_str(), "r");
-        if (!f) return;
-        char buf[512];
-        while (fgets(buf, sizeof buf, f))
+        std::vector<std::string> lines;
+        if (!ConfigLines::Read(path, lines)) return;
+        for (const std::string& line : lines)
         {
-            std::string l = buf;
-            while (!l.empty() && (l.back() == '\n' || l.back() == '\r')) l.pop_back();
-            const size_t eq = l.find('=');
+            const size_t eq = line.find('=');
             if (eq == std::string::npos) continue;
-            if (l.substr(0, eq) == "buttons") byLabel = l.substr(eq + 1) != "positions";
-            else Apply(l.substr(0, eq), l.substr(eq + 1));
+            if (line.substr(0, eq) == "buttons") byLabel = line.substr(eq + 1) != "positions";
+            else Apply(line.substr(0, eq), line.substr(eq + 1));
         }
-        fclose(f);
     }
 };
 

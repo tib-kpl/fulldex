@@ -28,6 +28,7 @@ class Bw2Map
 {
 public:
     bool on = false;
+    bool tall = false; // ZOOM AND LOOK AROUND: windows three chunks deep too (set by the frontend)
 
     // Whether this game is one of the versions below (whether WIDE MAP LOADING applies).
     bool Supported() const { return V != nullptr; }
@@ -62,7 +63,7 @@ public:
             names.push_back("GFLAppInit");
             watch.AddOnEnter(app, &Bw2Map::AppInit, this);
         }
-        watch.AddOnEnter(heap, &Bw2Map::Entered, this);
+        watch.AddOnEnter(heap, &Bw2Map::EnteredSizing, this);
         watch.AddOnEnter(setup, &Bw2Map::Entered, this);
         on = true;
         fprintf(stderr, "[bw2map] wider map windows on\n");
@@ -79,10 +80,13 @@ private:
     {
         static const Version versions[] = {
             { "IREO", 0x021ca01c, 0x0208ee68, 0x1a3e00, 29 }, // Black 2
+            { "IRES", 0x021c9fe0, 0x0208ee38, 0x1a3e00, 29 }, // Black 2 ES
             { "IRDO", 0x021ca050, 0x0208ee94, 0x1a3e00, 29 }, // White 2
+            { "IRDS", 0x021c9ff4, 0x0208ee64, 0x1a3e00, 29 }, // White 2 ES
             { "IREF", 0x021ca058, 0x0208ee78, 0x1a3e00, 29 }, // Black 2 FR
             { "IRDF", 0x021ca06c, 0x0208eea4, 0x1a3e00, 29 }, // White 2 FR
             { "IRBO", 0x021d3700, 0x0209d8b0, 0x199500, 21 }, // Black
+            { "IRBS", 0x021d36c4, 0x0209d880, 0x199500, 21 }, // Black ES
             { "IRAO", 0x021d3718, 0x0209d8c8, 0x199500, 21 }, // White
             // Other languages: the same table and heap setup found in their ROMs (by their contents).
             { "IRAS", 0x021d36bc, 0x0209d898, 0x199500, 21 }, // White (Spanish)
@@ -127,6 +131,7 @@ private:
     void Write32(uint32_t a, uint32_t v) { memcpy(Ram(a), &v, 4); }
 
     static void Entered(void* user) { static_cast<Bw2Map*>(user)->Patch(); }
+    static void EnteredSizing(void* user) { static_cast<Bw2Map*>(user)->Patch(true); }
     static void AppInit(void* user) { static_cast<Bw2Map*>(user)->Arena(); }
 
     // With 8 MB, as the game starts (GFLAppInit, before it makes its heaps from the main
@@ -146,7 +151,9 @@ private:
         fprintf(stderr, "[bw2map] 8 MB: the game's heap 0x%x bytes at 0x%x\n", V->heapUser + HeapUserExtra, ArenaStart);
     }
 
-    void Patch()
+    // `sizing`: called as the overworld's memory is sized (GetFieldmapZoneHeapSize), the one moment a deeper
+    // window may be made: the memory is sized from it there. At the map's setup the table is only widened.
+    void Patch(bool sizing = false)
     {
         // (The table is in the field overlay: its first entry, as the game has it, or already
         // changed, says it is there.)
@@ -163,9 +170,16 @@ private:
             const uint32_t buffer = Read32(e + OffBuffer), heap = Read32(e + OffHeap);
             if (log && !logged)
                 fprintf(stderr, "[bw2map] %2u: %ux%u chunks of 0x%x, heap 0x%x\n", i, dx, dz, buffer, heap);
-            if (dx != 2 || dz > 3 || buffer > 0x20000 || heap > 0x200000) continue;
-            Write16(e + OffDiameterX, 3);
-            Write32(e + OffHeap, heap + dz * (buffer + ChunkOverhead));
+            if (dz > 3 || buffer > 0x20000 || heap > 0x200000) continue;
+            // Three chunks wide; with ZOOM AND LOOK AROUND (`tall`) three deep as well, so that a zoomed-out view
+            // and one looking up or down still finds land. The heap grows by the chunks added.
+            const uint16_t nx = dx == 2 ? 3 : dx, nz = tall && sizing && dz == 2 && nx == 3 ? 3 : dz;
+            if (nx == dx && nz == dz) continue;
+            if (dx != 2 && dx != 3) continue;
+            Write16(e + OffDiameterX, nx);
+            Write16(e + OffDiameterZ, nz);
+            Write32(e + OffHeap, heap + (uint32_t)(nx * nz - dx * dz) * (buffer + ChunkOverhead));
+            if (log) fprintf(stderr, "[bw2map] %2u: now %ux%u (%s)\n", i, nx, nz, sizing ? "sizing" : "setup");
         }
         logged = true;
     }

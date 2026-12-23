@@ -14,6 +14,8 @@
 #include "GPU3D.h"
 #include "SsrThreads.h"
 
+extern bool rc_3d_line_unseen; // GPU.cpp
+
 namespace melonDS
 {
 std::unique_ptr<WideGpuBackend> WideGpuCurrent;
@@ -198,7 +200,15 @@ void WideGpuDSRenderer::RenderFrame(GPU& gpu)
     // flat texture memory stay as they are until the next frame is flushed or rendered, by when
     // the job has been waited for (GetLine, and GPU3D::VBlank).
     List = gpu.GPU3D.RenderPolygonRAM;
-    const u32 count = gpu.GPU3D.RenderNumPolygons;
+    ListCount = gpu.GPU3D.RenderNumPolygons;
+    // (Fast forward: only if its lines are looked at, see WideGpuDSLazy.)
+    Deferred = WideGpuDSLazy ? &gpu : nullptr;
+    if (!Deferred) Send(gpu);
+}
+
+void WideGpuDSRenderer::Send(GPU& gpu)
+{
+    const u32 count = ListCount;
     WideGpuSend(0, [this, &gpu, count] {
         WideGpuBuild(gpu, List.data(), count, 256, 192, Frame, Backend->TakesAtlas());
         Frame.TexVersion = Version;
@@ -228,7 +238,15 @@ u32* WideGpuDSRenderer::GetLine(int line)
 {
     if (!Fetched)
     {
+        // (A hidden frame's lines, taken and not looked at: the last picture's, nothing drawn.)
+        if (Deferred && rc_3d_line_unseen) return &Lines[256 * (line < 0 ? 0 : line > 191 ? 191 : line)];
         Fetched = true;
+        if (Deferred)
+        {
+            GPU& gpu = *Deferred;
+            Deferred = nullptr;
+            Send(gpu);
+        }
         SsrWaitTimer t(SsrStats().Wait3DNs);
         WideGpuSendJoin(0);
         WideGpuSendJoin(3);
@@ -495,6 +513,7 @@ void WideGpuBuild(const GPU& gpu, Polygon* const* list, u32 count, int W, int H,
 
     const bool texturing = dispCnt & 1;
     const bool blendEnabled = dispCnt & (1 << 3);
+    const bool dsRes = W == 256 && H == 192;
     const float sx = W / (256.0f * 16), sy = H / (192.0f * 16);
 
     // Decoded textures (see WideGpuAtlas): only with the texture memory's versions to tell what
@@ -571,8 +590,12 @@ void WideGpuBuild(const GPU& gpu, Polygon* const* list, u32 count, int W, int H,
         {
             const Vertex* vtx = poly->Vertices[i];
             WideGpuVertex& o = v[i];
-            o.X = vtx->HiresPosition[0] * sx;
-            o.Y = vtx->HiresPosition[1] * sy;
+            // At the DS's own resolution the vertices sit on whole pixels, as the software
+            // renderer's (FinalPosition) do, plus half a pixel: the graphics chip samples at
+            // pixel centres, the DS at pixel corners. Without this edges and textures sit up
+            // to a pixel off from the software renderer's.
+            o.X = dsRes ? (float)(vtx->HiresPosition[0] >> 4) + 0.5f : vtx->HiresPosition[0] * sx;
+            o.Y = dsRes ? (float)(vtx->HiresPosition[1] >> 4) + 0.5f : vtx->HiresPosition[1] * sy;
             o.W = poly->FinalW[i] > 0 ? (float)poly->FinalW[i] : 1.0f;
             o.Z = (float)poly->FinalZ[i];
             o.R = (float)(vtx->FinalColor[0] >> 3);

@@ -133,6 +133,8 @@ bw_tables() { # romfs-folder
     python3 tools/bw2/funcmap.py build-decomp-pokew2/config/w2_us/arm9 - "$1/funcs/IRDO.txt"
     python3 tools/bw1/funcmap.py build-decomp-aletheia/layout/function_addrs.tsv - "$1/funcs/IRBO.txt"
     python3 tools/bw1/funcmap.py build-decomp-aletheia/layout/function_addrs.tsv - "$1/funcs/IRAO.txt" --white
+    python3 tools/shift_table.py --all "$1/funcs"
+    cp tools/regions/*.txt "$1/funcs/"
 }
 
 case "$GAME" in
@@ -191,7 +193,9 @@ all)
     # The licences: this program's (GPL-3) and, with the GBA games built in, mGBA's (MPL-2.0).
     cp LICENSE build-sd/switch/pokemon-ds-wide/LICENSE.txt
     cp LICENSE-Noto.txt build-sd/switch/pokemon-ds-wide/LICENSE-Noto.txt
-    LICENCES="switch/pokemon-ds-wide/LICENSE.txt switch/pokemon-ds-wide/LICENSE-Noto.txt"
+    cp frontend/fonts/FONT-LICENSES.txt build-sd/switch/pokemon-ds-wide/FONT-LICENSES.txt
+    cp "$HERE/docs/howto/HOW-TO-SWITCH.txt" build-sd/switch/pokemon-ds-wide/HOW-TO.txt  # (how to set it up, in the zip)
+    LICENCES="switch/pokemon-ds-wide/LICENSE.txt switch/pokemon-ds-wide/LICENSE-Noto.txt switch/pokemon-ds-wide/FONT-LICENSES.txt switch/pokemon-ds-wide/HOW-TO.txt"
     GBA_WORK="${GBAW_WORK:-$HOME/pokemon-gba-wide}"
     if [ -n "${SSR_GBA_DIR:-}" ]; then
         [ -f "$GBA_WORK/mgba/LICENSE" ] || fail "no mGBA in $GBA_WORK (Pokemon GBA Widescreen's setup.sh makes it; GBAW_WORK if elsewhere)"

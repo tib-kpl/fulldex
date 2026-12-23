@@ -33,6 +33,9 @@ set(BUILD_QT_SDL OFF CACHE BOOL "" FORCE)
 set(SSR_GPU3D_DEFAULT OFF)
 if(NINTENDO_SWITCH OR CMAKE_SYSTEM_NAME STREQUAL "NintendoSwitch")
     set(SSR_GPU3D_DEFAULT ON)
+elseif(ANDROID)
+    # WORLD ON GPU through OpenGL ES 3.2 (frontend/glcontext.cpp, melonDS/src/GPU3D_WideGpu_GL.cpp).
+    set(SSR_GPU3D_DEFAULT ON)
 elseif(UNIX AND NOT APPLE AND NOT ANDROID)
     find_library(SSR_EGL_LIBRARY EGL)
     find_path(SSR_EGL_INCLUDE EGL/egl.h)
@@ -49,6 +52,11 @@ set(ENABLE_JIT ${SSR_JIT} CACHE BOOL "" FORCE)
 set(ENABLE_GDBSTUB OFF CACHE BOOL "" FORCE)
 set(ENABLE_LTO_RELEASE OFF CACHE BOOL "" FORCE)
 add_subdirectory(melonDS EXCLUDE_FROM_ALL)
+# The Switch: the DS hardware (melonDS's core) at -O3, not the release type's -O2. Its emulation
+# thread is what limits busy places there (HeartGold's Goldenrod, #257).
+if(NINTENDO_SWITCH)
+    target_compile_options(core PRIVATE -O3)
+endif()
 
 # Nintendo Switch homebrew: built with devkitPro's toolchain file ($DEVKITPRO/cmake/Switch.cmake),
 # which sets NINTENDO_SWITCH. See tools/switch/build.sh.
@@ -102,15 +110,44 @@ file(GLOB_RECURSE SSR_RCHEEVOS_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/frontend/thi
 add_library(rcheevos STATIC ${SSR_RCHEEVOS_SOURCES})
 target_include_directories(rcheevos PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/frontend/thirdparty/rcheevos/include")
 
+# ROM hacks' xdelta patches (frontend/romhacks.h): their LZMA2-compressed sections, with the LZMA
+# SDK's decoder (public domain; frontend/thirdparty/lzma, as mGBA carries it).
+add_library(romhacks_lzma OBJECT frontend/romhacks_lzma.c frontend/thirdparty/lzma/LzmaDec.c frontend/thirdparty/lzma/Lzma2Dec.c)
+target_include_directories(romhacks_lzma PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/frontend/thirdparty/lzma")
+
 set(SSRECOMP_SOURCES
     frontend/main.cpp
+    $<TARGET_OBJECTS:romhacks_lzma>
     frontend/achievements.cpp
     frontend/achievements_http.cpp
+    frontend/cloud_saves.cpp
+    frontend/cloud_autosync.cpp
+    frontend/hub_link.cpp
+    frontend/launcher_fonts.cpp
+    frontend/launcher_cjk.cpp
+    frontend/trade_evolutions.cpp
     frontend/platform.cpp
     runtime/recomp_rt.cpp
     runtime/recomp_mem.cpp
     "${SSR_GENERATED_DIR}/apps_table.cpp"
     $<TARGET_OBJECTS:gamecode>)
+
+# Cloud saves' Google sign-in (frontend/cloud_saves.cpp): the client's id and secret from a file of
+# two lines, given at build time, so they are never in the code. Without it, Google is not offered.
+set(FULLDEX_GOOGLE_CLIENT_FILE "" CACHE FILEPATH "Google sign-in client for cloud saves: a file of two lines, id and secret")
+if(FULLDEX_GOOGLE_CLIENT_FILE)
+    file(STRINGS "${FULLDEX_GOOGLE_CLIENT_FILE}" _fulldex_google LIMIT_COUNT 2)
+    list(LENGTH _fulldex_google _fulldex_google_n)
+    if(NOT _fulldex_google_n EQUAL 2)
+        message(FATAL_ERROR "FULLDEX_GOOGLE_CLIENT_FILE needs two lines: the client id, then its secret")
+    endif()
+    list(GET _fulldex_google 0 _fulldex_google_id)
+    list(GET _fulldex_google 1 _fulldex_google_secret)
+    string(STRIP "${_fulldex_google_id}" _fulldex_google_id)
+    string(STRIP "${_fulldex_google_secret}" _fulldex_google_secret)
+    set_property(SOURCE frontend/cloud_saves.cpp APPEND PROPERTY COMPILE_DEFINITIONS
+        "FULLDEX_GOOGLE_CLIENT_ID=\"${_fulldex_google_id}\"" "FULLDEX_GOOGLE_CLIENT_SECRET=\"${_fulldex_google_secret}\"")
+endif()
 
 # The app's version (Android: for its check for a newer release; Switch: shown in the
 # Homebrew Menu): the newest one in CHANGELOG.md.
@@ -133,20 +170,23 @@ if(ANDROID)
     add_library(ssrecomp SHARED ${SSRECOMP_SOURCES})
     set_target_properties(ssrecomp PROPERTIES OUTPUT_NAME main)
     target_include_directories(ssrecomp PRIVATE melonDS/src frontend runtime "${SSR_GENERATED_DIR}")
-    target_compile_definitions(ssrecomp PRIVATE SSR_NO_PNG SSR_VERSION="${SSR_VERSION}")
+    target_compile_definitions(ssrecomp PRIVATE SSR_NO_PNG SSR_VERSION="${SSR_VERSION}" SSR_PHONE)
     target_link_libraries(ssrecomp PRIVATE core SDL2::SDL2 android log)
+    if(SSR_GPU3D)
+        target_link_libraries(ssrecomp PRIVATE EGL GLESv3)
+    endif()
     # The all-games app (tools/android/build_all.sh): no game inside, the game list from the
     # PC program (frontend/pc_launcher.cpp) with the ROMs in a folder the player chooses.
     option(SSR_PC_ALL_GAMES "The all-games program with its game list" OFF)
     if(SSR_PC_ALL_GAMES)
-        target_sources(ssrecomp PRIVATE frontend/pc_launcher.cpp)
+        target_sources(ssrecomp PRIVATE frontend/pc_launcher.cpp frontend/theme_pack.cpp)
         target_compile_definitions(ssrecomp PRIVATE SSR_PC_LAUNCHER)
     endif()
 elseif(SSR_SWITCH)
     # On the Switch the game is an .nro, a program for the Homebrew Menu, made from the
     # executable below. Like the Android app it holds the player's own game, so it is built
     # on the player's PC and never shared. No libpng: screenshots are a desktop test aid.
-    add_executable(ssrecomp ${SSRECOMP_SOURCES} frontend/switch_platform.cpp)
+    add_executable(ssrecomp ${SSRECOMP_SOURCES} frontend/switch_platform.cpp frontend/theme_pack.cpp)
     # main.cpp includes <SDL2/SDL.h>, so the folder above SDL2's own is needed too.
     pkg_get_variable(SDL2_INCLUDEDIR sdl2 includedir)
     target_include_directories(ssrecomp PRIVATE melonDS/src frontend runtime "${SSR_GENERATED_DIR}" "${SDL2_INCLUDEDIR}" ${SDL2_STATIC_INCLUDE_DIRS})
@@ -310,7 +350,7 @@ else()
     # arguments (frontend/pc_launcher.cpp), with the ROMs in the roms folder beside it.
     option(SSR_PC_ALL_GAMES "The PC all-games program with its game list" OFF)
     if(SSR_PC_ALL_GAMES)
-        target_sources(ssrecomp PRIVATE frontend/pc_launcher.cpp)
+        target_sources(ssrecomp PRIVATE frontend/pc_launcher.cpp frontend/theme_pack.cpp)
         target_compile_definitions(ssrecomp PRIVATE SSR_PC_LAUNCHER)
         # Updates from the game list (frontend/updater.cpp). The time of building tells a
         # download with no record of what was installed from a newer release (only this one file
@@ -353,7 +393,7 @@ set(SSR_PC_ART "" CACHE PATH "a folder of pictures for the game list, built into
 if((SSR_PC_ALL_GAMES OR SSR_ALL_GAMES) AND SSR_PC_ART AND IS_DIRECTORY "${SSR_PC_ART}")
     set(_art_body "")
     set(_art_table "")
-    foreach(code IRBO IRAO IREO IRDO IPKE IPGE CPUE ECRA)
+    foreach(code IRBO IRAO IREO IRDO IPKE IPGE CPUE ADAE APAE EKJA EK2A ECRA ECLA A2AA A2BA)
         foreach(ext jpg png)
             if(EXISTS "${SSR_PC_ART}/${code}.${ext}")
                 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${SSR_PC_ART}/${code}.${ext}")
@@ -401,6 +441,18 @@ if(SSR_GBA_DIR AND (SSR_PC_ALL_GAMES OR SSR_ALL_GAMES))
     target_link_libraries(ssrecomp PRIVATE gbawide)
     target_compile_definitions(ssrecomp PRIVATE SSR_GBA)
 endif()
+# ONLINE PLAY (#149): the DS games' Nintendo Wi-Fi Connection through melonDS's user-mode network
+# (libslirp, bundled), so a custom DNS (Wiimmfi, Pokemon Classic Network) reaches the internet. Not
+# on the Switch for now (libslirp is untried on libnx's sockets): there the connection still fails.
+option(SSR_NET "Online play through the emulated Wi-Fi (libslirp)" ON)
+if(SSR_NET AND NOT SSR_SWITCH)
+    add_subdirectory(melonDS/src/net/libslirp EXCLUDE_FROM_ALL)
+    add_library(ssrnet STATIC melonDS/src/net/Net.cpp melonDS/src/net/Net_Slirp.cpp melonDS/src/net/PacketDispatcher.cpp)
+    target_include_directories(ssrnet PUBLIC melonDS/src melonDS/src/net)
+    target_link_libraries(ssrnet PUBLIC slirp PRIVATE core)
+    target_link_libraries(ssrecomp PRIVATE ssrnet)
+    target_compile_definitions(ssrecomp PRIVATE SSR_NET)
+endif()
 # RetroAchievements: the library, and each platform's way to the internet (achievements_http.cpp);
 # the program's version, which the server is told with its name, from CHANGELOG.md's newest release.
 target_link_libraries(ssrecomp PRIVATE rcheevos)
@@ -418,7 +470,7 @@ elseif(APPLE)
         # The list upright, a game sideways (frontend/ios_orient.mm). UIKit is iOS only.
         target_sources(ssrecomp PRIVATE frontend/ios_orient.mm)
         set_source_files_properties(frontend/ios_orient.mm PROPERTIES LANGUAGE CXX COMPILE_FLAGS "-x objective-c++")
-        target_link_libraries(ssrecomp PRIVATE "-framework UIKit")
+        target_link_libraries(ssrecomp PRIVATE "-framework UIKit" "-framework GameController" "-framework AVFoundation")
     endif()
 elseif(SSR_SWITCH)
     # (devkitPro's libcurl, with its TLS library, from the portlibs.)
@@ -445,4 +497,48 @@ if(SSR_GPU3D)
         target_sources(ssrecomp PRIVATE frontend/glcontext.cpp)
     endif()
     target_compile_definitions(ssrecomp PRIVATE SSR_GPU3D)
+endif()
+
+# PokeDaisy's guarded DS field-action recipes. These extend the frontend, not either core.
+target_sources(ssrecomp PRIVATE frontend/pokedaisy/pk_nds_field.cpp frontend/pokedaisy/pk_nds_field_gpu.cpp
+    frontend/pokedaisy/pk_nds_call.cpp frontend/pokedaisy/pk_nds_call_melonds.cpp)
+# The Pokémon hub (frontend/pokemon_hub.cpp): moving Pokémon between the player's games, on
+# PKSM-Core (third_party/PKSM-Core: FlagBrew, GPL-3.0), whose data files are built in by
+# tools/pksm/embed_data.py. C++20, as PKSM-Core wants; the rest of the program sees only
+# pokemon_hub.h. Off until its screens are in the launcher.
+option(SSR_POKEMON_HUB "Build the Pokémon hub (PKSM-Core) in" OFF)
+if(SSR_POKEMON_HUB)
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    set(PKSMCORE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/PKSM-Core")
+    file(GLOB_RECURSE PKSMCORE_SOURCES CONFIGURE_DEPENDS "${PKSMCORE_DIR}/source/*.cpp" "${PKSMCORE_DIR}/memecrypto/*.c")
+    file(GLOB_RECURSE PKSMCORE_DATA CONFIGURE_DEPENDS "${PKSMCORE_DIR}/personals/*" "${PKSMCORE_DIR}/strings/*.txt")
+    file(GLOB_RECURSE _pksm_include_items LIST_DIRECTORIES true "${PKSMCORE_DIR}/include/*")
+    set(PKSMCORE_INCLUDE_DIRS "${PKSMCORE_DIR}/include")
+    foreach(_item ${_pksm_include_items})
+        if(IS_DIRECTORY "${_item}")
+            list(APPEND PKSMCORE_INCLUDE_DIRS "${_item}")
+        endif()
+    endforeach()
+    add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/pksmcore_data_builtin.cpp"
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/pksm/embed_data.py" "${PKSMCORE_DIR}"
+                "${CMAKE_CURRENT_BINARY_DIR}/pksmcore_data_builtin.cpp"
+        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tools/pksm/embed_data.py" ${PKSMCORE_DATA} VERBATIM)
+    add_library(pokemonhub STATIC ${PKSMCORE_SOURCES} "${CMAKE_CURRENT_BINARY_DIR}/pksmcore_data_builtin.cpp"
+        frontend/pokemon_hub.cpp)
+    set_target_properties(pokemonhub PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
+    target_include_directories(pokemonhub PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/third_party/pksmcore-config"
+        ${PKSMCORE_INCLUDE_DIRS} "${PKSMCORE_DIR}/memecrypto" "${PKSMCORE_DIR}/pcg-cpp/include")
+    target_link_libraries(ssrecomp PRIVATE pokemonhub)
+    target_compile_definitions(ssrecomp PRIVATE SSR_POKEMON_HUB)
+endif()
+
+# Trades over Wi-Fi (frontend/hub_link.cpp): Windows' sockets.
+if(WIN32)
+    target_link_libraries(ssrecomp PRIVATE ws2_32)
+endif()
+
+# Online trades' meeting point (tools/relay, a Cloudflare Worker): its address, built in.
+set(FULLDEX_RELAY_URL "" CACHE STRING "The trade relay's address, e.g. https://fulldex-relay.example.workers.dev")
+if(FULLDEX_RELAY_URL)
+    target_compile_definitions(ssrecomp PRIVATE "FULLDEX_RELAY_URL=\"${FULLDEX_RELAY_URL}\"")
 endif()

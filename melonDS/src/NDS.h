@@ -295,6 +295,10 @@ public: // TODO: Encapsulate the rest of these members
 
     u8* MainRAM;
     u32 MainRAMMask;
+    // (Fulldex) Called with each word the ARM9 sends through the IPC FIFO, before the ARM7 can
+    // read it: the game's sound command lists (frontend/game_music.h).
+    void (*IPCSendHook)(void* user, u32 word) = nullptr;
+    void* IPCSendUser = nullptr;
     // ssrecomp: 8 MB of main RAM in DS mode, as the DS's development units have, set before
     // Reset (Pokemon Black 2's wider map, frontend/bw2map.h). A save state remembers which it was
     // made with (LargeMainRAMMark), so states made with 4 MB still load as they were.
@@ -560,7 +564,12 @@ public:
     NDS(NDS&&) = delete;
     NDS& operator=(NDS&&) = delete;
 
-    static thread_local NDS* Current;
+    // ssrecomp: a plain static, not thread_local (#257). The JIT's memory paths read it on every
+    // access they handle; thread_local is a function call there on the Switch (-mtp=soft) and with
+    // MinGW (PokeDaisy measured ~8% of the emulation thread on Android). Each console sets it when
+    // its frame starts, and no two run at once on different threads (FF music's copy runs inside
+    // the console's frame, the --lockstep console with the pipeline off).
+    static NDS* Current;
 protected:
     explicit NDS(NDSArgs&& args, int type, void* userdata) noexcept;
     virtual u32 GetSavestateConfig();

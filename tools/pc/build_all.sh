@@ -34,6 +34,8 @@
 # libegl1-mesa-dev, libdrm-dev, libgbm-dev, libasound2-dev, libpulse-dev and the rest named if
 # one is missing). It does not run the ARM program: it only compiles it.
 # GBA games too: SSR_GBA_DIR, Pokemon GBA Widescreen's folder after its setup.sh (optional).
+# With SSR_3DS_WIN_DIR, Ultra Sun and Ultra Moon's add-on (tools/pc/usum-addon) is built too when
+# glslangValidator and the Vulkan headers are there (sudo apt install glslang-tools libvulkan-dev).
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -130,6 +132,13 @@ python3 tools/regions/package_profiles.py --funcs "$DATA/funcs" --portable "$HER
 # (SSR_PORTABLE_X86), so that it runs on any 64-bit PC.
 COMMON=(-G Ninja -DCMAKE_BUILD_TYPE=Release -DSSR_JIT=ON -DSSR_PC_ALL_GAMES=ON -DSSR_PNG=OFF -DSSR_GPU3D=ON
         -DSSR_PORTABLE_X86=ON -DSSR_GENERATED_DIR="$HERE/build-gen-tables")
+# The launcher's online parts, when given: the Hub (cloud saves, moving Pokemon), the theme Gallery's
+# relay and the Google sign-in client for cloud saves (a file of two lines; never in the repository).
+ONLINE=()
+[ "${SSR_POKEMON_HUB:-}" = ON ] && ONLINE+=(-DSSR_POKEMON_HUB=ON)
+[ -n "${FULLDEX_RELAY_URL:-}" ] && ONLINE+=(-DFULLDEX_RELAY_URL="$FULLDEX_RELAY_URL")
+[ -n "${FULLDEX_GOOGLE_CLIENT_FILE:-}" ] && ONLINE+=(-DFULLDEX_GOOGLE_CLIENT_FILE="$FULLDEX_GOOGLE_CLIENT_FILE")
+COMMON+=(${ONLINE[@]+"${ONLINE[@]}"})
 ART="${SSR_PC_ART:-}"
 [ -n "$ART" ] && { [ -d "$ART" ] || fail "SSR_PC_ART: no such folder: $ART"; ART="$(realpath "$ART")"; say "Pictures for the game list: $ART"; }
 COMMON+=(-DSSR_PC_ART="$ART")
@@ -152,6 +161,7 @@ stage() {
     cp -r "$DATA/funcs" "$dir/data/funcs"
     cp LICENSE "$dir/LICENSE.txt"
     cp LICENSE-Noto.txt "$dir/LICENSE-Noto.txt"
+    cp frontend/fonts/FONT-LICENSES.txt "$dir/FONT-LICENSES.txt"
     if [ -n "$GBA" ]; then
         # (With the GBA games: their part of the notes before SOURCE AND LICENCE, and mGBA's licence.)
         awk -v gba=tools/pc/README-GBA.txt '/^SOURCE AND LICENCE$/ { while ((getline l < gba) > 0) print l } { print }' \
@@ -167,9 +177,10 @@ stage() {
 check_contents() { # list of paths, one per line, relative to the download's top folder
     python3 -c "
 import re, sys
-regional_codes = '|'.join(p['code'] for p in __import__('json').loads(__import__('pathlib').Path('tools/regions/profiles.json').read_text())['profiles'] if p['kind']=='functions')
-ok = re.compile(r'^pokemon-ds-wide/(pokemon-ds-wide|Pokemon Fulldex\.exe|SDL2\.dll|libSDL2-2\.0\.so\.0|LICENSE\.txt|LICENSE-SDL2\.txt|LICENSE-mGBA\.txt|LICENSE-Noto\.txt|README\.txt|roms/|data/|data/funcs/|data/funcs/(?:IREO|IRDO|IRBO|IRAO|CPUE|ADAE|APAE|ADAS|IRAS|CPUS|IREF|IRDF|CPUF|IRBF|IRAF|' + regional_codes + r')\.txt)?$')
-bad = [l for l in sys.stdin.read().splitlines() if l and not ok.match(l)]
+regional_codes = '|'.join(p['code'] for p in __import__('json').loads(__import__('pathlib').Path('$HERE/tools/regions/profiles.json').read_text())['profiles'] if p['kind']=='functions')
+ok = re.compile(r'^pokemon-ds-wide/(pokemon-ds-wide|Pokemon Fulldex\.exe|SDL2\.dll|libSDL2-2\.0\.so\.0|LICENSE\.txt|LICENSE-SDL2\.txt|LICENSE-mGBA\.txt|LICENSE-Noto\.txt|FONT-LICENSES\.txt|README\.txt|roms/|data/|3ds/|3ds/program/.*|data/funcs/|data/funcs/(?:IREO|IRDO|IRBO|IRAO|CPUE|ADAE|APAE|ADAS|APAF|APAS|APAD|ADAD|ADAI|IRAS|CPUS|IREF|IRDF|CPUF|IRBF|IRAF|IRBS|IRES|IRDS|' + regional_codes + r')\.txt)?$')
+game = re.compile(r'(?i)(\.3ds|\.cia|\.cxi|title\.dll|title\.so|rom\.txt)$')  # (nothing of a game, nor code made from one)
+bad = [l for l in sys.stdin.read().splitlines() if l and (not ok.match(l) or game.search(l))]
 if bad: sys.exit('unexpected files in the download: %s' % bad)
 "
 }
@@ -198,6 +209,30 @@ if [ "$TARGET" = windows ] || [ "$TARGET" = both ]; then
     x86_64-w64-mingw32-strip "$OUT/Pokemon Fulldex.exe"
     cp "$SDL_ROOT/bin/SDL2.dll" "$OUT/"
     cp "$DEPS/SDL2-$SDL_VERSION/LICENSE.txt" "$OUT/LICENSE-SDL2.txt"
+    # Omega Ruby and Alpha Sapphire (frontend/n3ds.h): SSR_3DS_WIN_DIR, the folder of their Windows
+    # program, Pokemon ORAS.exe (optional), put in 3ds/program. It holds nothing of the games: each
+    # player's PC builds a game's code once from their own dump.
+    if [ -n "${SSR_3DS_WIN_DIR:-}" ]; then
+        [ -f "$SSR_3DS_WIN_DIR/Pokemon ORAS.exe" ] || fail "SSR_3DS_WIN_DIR: no Pokemon ORAS.exe in $SSR_3DS_WIN_DIR"
+        mkdir -p "$OUT/3ds/program"
+        cp -r "$SSR_3DS_WIN_DIR/." "$OUT/3ds/program/"
+        rm -f "$OUT/3ds/program/game.3ds" "$OUT/3ds/program/rom.txt" "$OUT/3ds/program/title.dll" "$OUT/3ds/program/title.hints"
+        say "Omega Ruby and Alpha Sapphire too: $SSR_3DS_WIN_DIR"
+        # Ultra Sun and Ultra Moon's single-screen battle buttons and X menu (tools/pc/usum-addon): an SDL2.dll
+        # in front of the program's own, which becomes SDL2_real.dll; in the other games' folders it only passes
+        # SDL through. (A kit with an SDL2_real.dll already has an add-on of its own, and keeps it.)
+        P3="$OUT/3ds/program"
+        if [ -f "$P3/SDL2_real.dll" ] || [ ! -f "$P3/SDL2.dll" ]; then
+            say "Ultra Sun and Ultra Moon's add-on left out: 3ds/program already has an SDL2_real.dll, or no SDL2.dll"
+        elif ! command -v glslangValidator > /dev/null || { [ -z "${VULKAN_INC:-}" ] && [ ! -f /usr/include/vulkan/vulkan.h ]; }; then
+            say "Ultra Sun and Ultra Moon's add-on left out: it needs glslang-tools and libvulkan-dev"
+        else
+            tools/pc/usum-addon/build.sh build-pc-usum-addon > /dev/null || fail "building Ultra Sun and Ultra Moon's add-on (tools/pc/usum-addon)"
+            mv "$P3/SDL2.dll" "$P3/SDL2_real.dll"
+            cp build-pc-usum-addon/SDL2.dll "$P3/SDL2.dll"
+            say "Ultra Sun and Ultra Moon's add-on in 3ds/program (SDL2.dll, the program's own as SDL2_real.dll)"
+        fi
+    fi
     ZIP=pokemon-ds-wide-pc-windows-x86_64.zip
     UPDATE_BUILDS+=(--build "$ZIP=$HERE/build-pc-windows/fulldex-build-id.txt")
     rm -f "build-pc-dist/$ZIP"
@@ -413,6 +448,20 @@ build_linux() {
     cp "$LSDL/build/libSDL2-2.0.so.0" "$OUT/libSDL2-2.0.so.0"
     "$strip_bin" "$OUT/libSDL2-2.0.so.0"
     cp "$LSDL/SDL2-$SDL_VERSION/LICENSE.txt" "$OUT/LICENSE-SDL2.txt"
+    # Omega Ruby and Alpha Sapphire (frontend/n3ds.h), x86_64 only: SSR_3DS_LINUX_KIT, the folder of
+    # their Linux program (pokemon-oras, optional), put in 3ds/program. Nothing of the games in it.
+    if [ "$arch" = x86_64 ] && [ -n "${SSR_3DS_LINUX_KIT:-}" ]; then
+        [ -x "$SSR_3DS_LINUX_KIT/pokemon-oras" ] || fail "SSR_3DS_LINUX_KIT: no pokemon-oras in $SSR_3DS_LINUX_KIT"
+        mkdir -p "$OUT/3ds/program"
+        # (cp -r does not keep the executable bits, and cp -a cannot set them on an NTFS or
+        # exFAT folder (it fails to chmod). Copy the tree, then mark its executables here;
+        # where chmod is refused the files are executable by default anyway.)
+        cp -r "$SSR_3DS_LINUX_KIT/." "$OUT/3ds/program/" || fail "copying the 3DS program"
+        ( cd "$SSR_3DS_LINUX_KIT" && find . -type f -perm -u+x -print0 ) |
+            while IFS= read -r -d '' f; do chmod +x "$OUT/3ds/program/$f" 2>/dev/null || true; done
+        rm -f "$OUT/3ds/program/game.3ds" "$OUT/3ds/program/rom.txt" "$OUT/3ds/program/title.so" "$OUT/3ds/program/title.hints"
+        say "Omega Ruby and Alpha Sapphire too: $SSR_3DS_LINUX_KIT"
+    fi
     local TGZ="pokemon-ds-wide-pc-linux-${arch}.tar.gz"
     UPDATE_BUILDS+=(--build "$TGZ=$build_dir/fulldex-build-id.txt" --build "pokemon-ds-wide-pc-linux-${arch}.AppImage=$build_dir/fulldex-build-id.txt")
     tar -czf "build-pc-dist/$TGZ" -C "$dist_parent" pokemon-ds-wide
@@ -469,7 +518,7 @@ DESKTOP
     rm -f "build-pc-dist/$APPIMAGE" "build-pc-dist/$APPIMAGE.zsync"
     (cd build-pc-dist && ARCH="$arch" APPIMAGE_EXTRACT_AND_RUN=1 "$AIT" --no-appstream \
         "${runtime_args[@]}" \
-        -u "gh-releases-zsync|mamesj|pokemon-fulldex|pc-v1|$APPIMAGE.zsync" "$ad_name" "$APPIMAGE")
+        -u "gh-releases-zsync|mamesj|fulldex|pc-v1|$APPIMAGE.zsync" "$ad_name" "$APPIMAGE")
     [ -f "build-pc-dist/$APPIMAGE.zsync" ] || fail "no .zsync was made for the AppImage"
     # (Its contents: the program, SDL2, the tables and notes, the icon and the desktop file.)
     (cd "$AD" && find . -mindepth 1 \( -type d -printf '%P/\n' \) -o -printf '%P\n' |

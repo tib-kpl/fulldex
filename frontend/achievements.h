@@ -85,8 +85,16 @@ struct Row
     bool unlocked = false;
     int64_t unlockTime = 0; // when it was unlocked (seconds since 1970), 0: not known
     float rarity = 0;       // the share of players who have it, in percent (0: not known)
+    std::string badge;      // its badge's name on the server ("123456"), for Badge
 };
 std::vector<Row> List();
+// Each achievement's badge, a small square picture (64 x 64) from RetroAchievements' server, kept
+// in `folder` once it has come (SetBadgeFolder, before a game). Badge gives it in ARGB (locked:
+// in grey, as the server shows one not yet earned), or false while it is on its way: asked for the
+// first time it is wanted. BadgeVersion goes up as each comes, for the pause menu to draw again.
+void SetBadgeFolder(const std::string& folder);
+bool Badge(const std::string& name, bool locked, std::vector<uint32_t>& argb, int& w, int& h);
+unsigned BadgeVersion();
 bool Busy();               // a login or the game's set is on its way
 
 // A login from the game list, with no game running (pc_launcher.cpp): the user name and password
@@ -95,8 +103,23 @@ bool Busy();               // a login or the game's set is on its way
 bool LoginForToken(const std::string& user, const std::string& password, const std::string& product,
                    std::string& outUser, std::string& outToken, std::string& error);
 
-// Messages for the player (an unlock, a login that failed, ...), in the menus' font.
+// Messages for the player (a login that failed, an error, ...), in the menus' font.
 bool PopMessage(std::string& message);
+
+// An unlock for the in-game celebration: the achievement's title, its badge (a name for Badge),
+// its points and how rare it is; or the whole game mastered, with the game's title and points.
+// Queued by the rcheevos events and taken one at a time as the banners show.
+struct Unlock
+{
+    std::string title, badge;
+    std::string name;  // the title as RetroAchievements writes it (any case), for FullDex's own card
+    uint32_t points = 0;
+    float rarity = 0; // the share of players who have it, in percent (0: not known)
+    bool mastery = false;
+    std::string game;                              // mastery: the game's title
+    uint32_t gamePoints = 0, gamePointsTotal = 0;  // mastery: points earned of all
+};
+bool PopUnlock(Unlock& unlock);
 
 void Stop();
 

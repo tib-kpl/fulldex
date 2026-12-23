@@ -8,6 +8,7 @@
 // boxes, which belong to the edges of the screen, are moved out to the edges of the view.
 // Everything else is the screen exactly as the game drew it.
 #pragma once
+#include <atomic>
 #include <cstdint>
 #include <cstring>
 #include <vector>
@@ -88,6 +89,7 @@ public:
     {
         using namespace melonDS;
         Capture& C = Cap;
+        GrabFrame.store(nds.NumFrames, std::memory_order_relaxed);
         if (extend <= 0 || !top.flags) return false;
         const GPU2D::Unit& unit = unitNum == 0 ? nds.GPU.GPU2D_A : nds.GPU.GPU2D_B;
         const u32 dispcnt = unit.DispCnt;
@@ -570,9 +572,12 @@ public:
                 moved[side]++;
                 const int x = p & 255, y = p >> 8;
                 // Neighbours across corners too: the slanted edges of the boxes are lines of
-                // single pixels.
-                for (int dy = -1; dy <= 1; dy++)
-                    for (int dx = -1; dx <= 1; dx++)
+                // single pixels. And across gaps of up to 3 pixels: a trainer battle's party
+                // Poke Balls stand a pixel or two apart, and apart from their bar's line, which
+                // alone touches the screen's edge; the balls were left in the background between
+                // the two sides and stretched with it (#159).
+                for (int dy = -3; dy <= 3; dy++)
+                    for (int dx = -3; dx <= 3; dx++)
                     {
                         if (x + dx < 0 || x + dx > 255 || y + dy < 0 || y + dy > 191) continue;
                         const int q = p + dy * 256 + dx;
@@ -596,7 +601,13 @@ public:
         // the two Pokémon the background (bands of sky and ground) is stretched to fill the
         // gap. As a battle opens it glides there once its platform has slid into place (not
         // before: the grass sweeping past would be torn).
-        Calls++;
+        // Counted in emulated frames, not in calls: how often this runs depends on which
+        // frames are drawn (the display's rate, skipped frames, screenshots).
+        const unsigned now = GrabFrame.load(std::memory_order_relaxed);
+        const int steps = !Counted ? 1 : now < LastFrame ? 0 : (int)std::min<unsigned>(now - LastFrame, 60);
+        Counted = true;
+        LastFrame = now;
+        Calls += steps;
         // Not while something large in 3D is in front across its rows (the grass of the
         // opening, fading out): the Pokémon is part of it, and could not move with the
         // background.
@@ -636,10 +647,10 @@ public:
         if (platRight > platLeft)
         {
             if ((platLeft + platRight) / 2 < 192) Glide = 0;
-            else if (!busy) Glide = std::min(1.0f, Glide + 1 / 20.0f);
+            else if (!busy) Glide = std::min(1.0f, Glide + steps / 20.0f);
         }
         else if ((Glide > 0 || Calls > 300) && !busy)                   // after the opening, or joined late
-            Glide = std::min(1.0f, Glide + 1 / 20.0f);
+            Glide = std::min(1.0f, Glide + steps / 20.0f);
         const int enemyShift = (int)std::lround(extend * Glide);
 
         const int w = 256 + 2 * extend;
@@ -734,6 +745,9 @@ public:
         int streamL = w, streamR = -1;
         if (enemyShift > 0)
         {
+            // (The pieces that are neither Pokémon's, each with its middle: see below.)
+            std::vector<int> parts;
+            std::vector<std::pair<int, int>> partEnds;
             Comp.assign((size_t)w * 192, 0);
             for (size_t start = 0; start < Fg.size(); start++)
             {
@@ -786,7 +800,11 @@ public:
                 else if (atEnemy || (!atPlayer && bw <= 72 && bh <= 72 && nearEnemy(cx, cy, 36)))
                     for (int p : Members) Move[p] = 1;
                 else if (!atPlayer)
+                {
                     for (int p : Members) Bridge[p] = 1;
+                    parts.insert(parts.end(), Members.begin(), Members.end());
+                    partEnds.push_back({ (int)parts.size(), cx });
+                }
             }
             // One span for the whole stream. Lengthening each row by its own width put a
             // horizontal cut through Flamethrower: the rows above the middle of the screen
@@ -802,6 +820,22 @@ public:
                 // Not a stream between the two Pokémon. A short effect on the wild Pokémon's
                 // side (its shadow, a hit spark) moves with it.
                 streamR = -1;
+                // Each such piece whole, by where its middle is: with the wild Pokémon when it
+                // is nearer its place than the middle of the screen, else left where it is.
+                // Moved pixel by pixel from the gap's right edge on, the Pokémon just caught,
+                // shown in the middle of the screen while the game asks for a nickname, was cut
+                // in two there, its right half moved out.
+                int first = 0;
+                for (const auto& end : partEnds)
+                {
+                    const bool moves = end.second >= (128 + EnemyX) / 2;
+                    for (int k = first; k < end.first; k++)
+                    {
+                        Bridge[parts[k]] = 0;
+                        if (moves) Move[parts[k]] = 1;
+                    }
+                    first = end.first;
+                }
                 for (int y = 0; y < 192; y++)
                 {
                     uint8_t* bridge = &Bridge[(size_t)y * w];
@@ -925,6 +959,7 @@ public:
     {
         Glide = 0;
         Calls = 0;
+        Counted = false;
         Ghosts[0] = Ghosts[1] = Ghost();
     }
 
@@ -977,5 +1012,8 @@ private:
     };
     Ghost Ghosts[2];
     int Calls = 0;
+    unsigned LastFrame = 0;
+    std::atomic<unsigned> GrabFrame { 0 };
+    bool Counted = false;
     std::vector<int> Stack;
 };

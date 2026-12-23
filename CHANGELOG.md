@@ -1,7 +1,505 @@
 # Changelog
 
 
-## Unreleased
+## FullDex 1.8 (not released yet)
+
+- **Repel Prompt** (DS and GBA games; Settings > Display, on to start). When a Repel wears off and the Bag has another, FullDex Nav opens on its Repel app: A uses the strongest one, B closes it. In the GBA games the watch waits until you close the game's "REPEL's effect wore off..." text. Black 2 and White 2 already ask by themselves, so nothing changes there.
+- **European Platinum: Fly and Open PC** from FullDex Nav and the Companion (the European cart, CPUE rev 10, uses the US cart's code at the same places). European HeartGold and SoulSilver already had them.
+- **Damage ranges in Battle Info** (Platinum, Black, White, Black 2 and White 2, where Battle Info reads the battle). Each of your moves shows the share of the foe's HP it takes, lowest and highest roll ("1x · 29-42%"), from both Pokémon's stats and stat changes, and a new section shows the foe's moves and what each would do to yours. Weather, held items, critical hits and most abilities are not counted.
+- **Black, White, Black 2 and White 2: a move's kind is right again in the Companion.** Status moves (Tail Whip, Leer) were shown as damaging moves with a matchup, and physical and special were swapped on the move pages.
+- **DexNav on the Location page** (DS games): how many of the wild Pokémon here you have caught ("3 of 17 caught here"), and Caught or Seen beside each one, from your save's Pokédex. FullDex Nav's Map app opens it.
+- **Level caps on the Nuzlocke page** (Black, HeartGold, SoulSilver, Platinum): the cap is the highest level in the next gym leader's or Elite Four's team, from your badges, and the page lists the Pokémon in your party over it. WARN OVER THE CAP (off to start) puts a note on screen when one levels past it. The game itself is not changed.
+- **HeartGold and SoulSilver: Fly's sky goes on to the right edge in widescreen** again. The text-box rule (the world beside a box inset from the edge) also caught the sky band, scrolled a pixel in on the right, and the speed streaks crossing the edge left gaps in it.
+- **Black, White, Black 2 and White 2: Fly fills the widescreen.** While the game shows its still picture of the map, the sides show the world as it was a moment before, in place of the blurred bars, and the sky band and the white flash go on to both edges. If the picture is of another place, the bars stay.
+- **Spanish Platinum's FIGHT button fits inside its outline** (#177). Beside the wider message box of a translated game the button is narrower than the game's own, and it was drawn at full width, over its outline, its ends unshaded when another button was chosen.
+- **Free Flight in every DS Pokémon game** (Companion, FLY, FREE FLIGHT): Diamond, Pearl, Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2, outdoors, in any language, and hacks built on them such as Renegade Platinum. You ride on its back, sitting as the game draws you surfing. Clouds drift by under you as in the GBA games' Free Flight, and thick cloud covers the places you haven't been yet (FullDex notes each map you stand on; for a save from before, the towns you can fly to and around them count as seen) and the edges of the map. Fly over the map yourself, through trees, water, mountains and cliffs, into the next route or town, its name, music and wild Pokémon changing as you cross. The D-pad steers and B lands on the nearest place you can stand (over water or a forest it looks further out, up to 25 steps, and glides there). The camera rises while you fly and the edges of the map keep you in. No wild battles, trainers or doors on the way. It asks what Fly asks: a Pokémon that knows Fly, and you ride it: the Pokémon that knows Fly carries you, in its own sprite from your HeartGold or SoulSilver (in the same ROMs folder), facing the way you fly, with its shadow on the ground below. Without HeartGold or SoulSilver you fly as yourself, raised above the ground.
+- **Platinum's weather reaches the edges in widescreen.** The sandstorm's dust (Route 228), the blizzard's snow (Route 216 and 217) and falling ash are a background layer as well as falling specks, and only the specks went on beside the 4:3 picture. Cloudy weather, heavy rain, thunder, fog and deep fog no longer leave a dark line down each edge of the 4:3 picture.
+- **Android: a big ROMs folder no longer leaves a black screen** (#232). FullDex walks the folder once and only looks again in the folders that hold games. Settings > GAME LIST > ROMS FOLDER picks the folder again.
+- **Report A Bug: the details, ready to paste** (Settings in the pause menu, and About in the launcher). It copies the version, platform, game, display settings and the last 200 lines of `game.log` to the clipboard, and writes `diagnostics.txt` beside the log for attaching. Nothing is sent anywhere: paste it into Discord or a GitHub issue.
+- **3DS games: setting up from a folder on another drive works again** (#235, PR #236 by OzWookiee). Short paths are copied without the long-path prefix that some drives refuse, and a failed copy says which step failed and why.
+- **Switch: full speed in busy places without sys-clk** (#257). Games ran at the Switch's standard speeds (processor 1020 MHz, memory 1331 MHz in handheld), so HeartGold's Goldenrod City needed 22 ms a frame and played at 41 to 46 FPS. While a game runs the processor is now at 1785 MHz and the memory at 1600 MHz, as the old CPU BOOST had it, back to the standard speeds in the pause menu and when you leave the game: Goldenrod now takes about 14 ms a frame and runs at a steady 60. The clocks are set once and checked every 10 seconds (docking can change them back). It uses more battery; `cpu_boost=0` in settings.cfg turns it off, for example if sys-clk sets your clocks.
+- **Switch: less work per frame in 3D places** (#257). The DS hardware is compiled with more optimisation, the 3D command lists games send by DMA go straight to the geometry engine, and the widescreen polygon lists are waited for by the thread that sends them to the graphics chip instead of by the emulation. Goldenrod went from 13.7 to 12.9 ms a frame (same game state, checked frame by frame on PC).
+- **Switch: smoother with fast forward and LOWER RES WHEN BUSY** (#257, #129). Going in and out of fast forward's low resolution rebuilt the 3D picture's memory every time, and the graphics chip stopped while it did; one player's session did it 461 times. The size before is now kept and reused (55 rebuilds in the same session), and LOWER RES WHEN BUSY sticks to a few sizes and waits longer before trying full detail again after it has had to drop.
+- **Switch: no more crash when fast forward or LOWER RES WHEN BUSY changes the 3D picture's size** (#129). The memory of the old picture was freed while the screen could still be showing it; it is now kept a moment longer. The same goes for the PC, Android and the other platforms, where it could show a wrong frame.
+- **Platinum's party screen keeps its blue-grey sides** (#245). With the third Pokémon of the left column chosen, the bars beside the screen turned orange.
+- **One D-pad press moves a menu once** (#202). Some pads (an 8BitDo Lite 2 on an iPad) let go of the D-pad for a moment while it is held, and the game list or the pause menu then moved twice. A direction let go for less than 45 ms now still counts as held.
+- **The games' soft reset works from a controller** (DS games). L + R + START + SELECT restarts a DS Pokémon game, but START + SELECT (or START alone, on phones, the Switch and the Steam Deck) opened the pause menu first. With L, R and SELECT held, START now goes to the game.
+- **On-screen controls stay hidden while you play with buttons** (DS games, touch screens). Once a controller or a handheld's own buttons hid them, any finger on the screen brought them back, so on a Retroid Pocket and similar handhelds they came back every time you used the DS touch screen. Now only a finger where a control is brings them back.
+- **Game Options works from the launcher's banner** (#269). Opened with the GAME OPTIONS button, the game's menu went back to its first row on every click or Enter, so nothing in it could be chosen.
+- **DS games: smoother fast forward on phones and the Switch too.** The fix for slower PCs and the Steam Deck (#260) now applies everywhere: where the phone or Switch can't run all the frames you asked for in one refresh, it shows a picture every refresh with as many frames as fit, instead of fewer, bigger jumps.
+- **Ultra Sun and Ultra Moon on Windows: battle buttons and an X menu made for one screen.** In the One screen layout the battle's bottom screen is no longer a box in the corner: the commands, moves, Z-Moves, Mega Evolution, targets and an info column of the Pokémon on the field are panels of their own over the battle, made live from the game's own pictures, and clicking one presses it (PR #247 by CharizardMT). With Menus: Laid out, the X menu's six options stand on their own without the yellow background, with labels you can read over any scenery and L and R together above them (the page dots are gone; the green "!" of news on the other page moves onto its key). It works with Vulkan and OpenGL, every Resolution and Aspect Ratio and any window size. An empty `usumfix_off.txt` in the game's folder brings back the program's own layout.
+- **Blowing into the microphone: hold L and R together** (DS games; Discord). The Underground's fire trap in Diamond, Pearl and Platinum, and anything else that asks you to blow, heard nothing, so the fire never went out. While a game listens, L and R held together blow into it, and a note says so every time.
+- **GBA SHINY ODDS works when you hunt by loading a state** (Discord). A wild Pokemon that was already made when the state was saved (Birch's Poochyena, a legendary in front of you) got one roll only, so loading the state again never changed it; now every load or reset rolls again, and the rolls no longer start the same each time the app opens.
+- **HMS WITHOUT TEACHING** (Diamond, Pearl, Platinum, HeartGold and SoulSilver; in CHEATS, off to start, suggested in #dev-collab): Cut, Surf, Strength, Rock Smash and the other field moves work without a Pokémon that knows them, once you have the badge. The first Pokémon in the party uses the move. Achievements are not followed while it is on.
+- **NEXT BOSS shows the Elite Four's rematch too** (Black, Platinum, HeartGold and SoulSilver). Under the Elite Four's first teams, a line gives their stronger teams for once you are Champion, with each member's levels, read from the game's own trainers.
+- **Two ROMs of one DS game no longer share a save.** A full-size hack that matched no release (a Renegade Platinum beside Platinum) was taken for its game and played from the game's save, each over the other's. The ROM that is not a clean release now plays as a hack with a save of its own, a copy of the game's save the first time so nothing is lost.
+- **GBA Ruby and Sapphire are listed as games, not ROM hacks** (#238, PR #240 by OzWookiee). Their cartridge codes were missing, so every revision went into the ROMHACKS tab.
+- **3DS games: kanji in Japanese** (#239, X, Y, Omega Ruby and Alpha Sapphire). Characters the game takes from the console's own font (every kanji, and some words on the language screen) showed as grey boxes or not at all: the font was put where the game's next block of memory covers part of it. Without a font dumped from a 3DS there is now a built-in one with every common kanji (Noto Sans JP), where before it had only English letters.
+- **Omega Ruby and Alpha Sapphire: the battle buttons stay still in a single battle** (#242). They moved up whenever your Pokémon's HP box showed and back down while the text box hid it. They still go up above the HP boxes in double, triple and rotation battles.
+- **Omega Ruby and Alpha Sapphire: the X menu's cursor no longer hops** while it moves between buttons on a phone (#243).
+- **FireRed and LeafGreen in widescreen: Route 12's bridge** (Discord). Coming from Route 11, the wider view showed Route 12 before you stepped onto it, drawn with Route 11's tiles, and it kept them after you crossed (roofs and signs where the bridge is). The view is now redrawn when you step into the next map. Every FireRed and LeafGreen widescreen patch (English 1.0 and 1.1, French, German, Spanish, Italian).
+- **GBA games: SHINY ALERT** (Settings, Gameplay; on by default; from PokeDaisy 1.6). A message when a shiny Pokemon comes out against you in a battle, so you don't miss it.
+- **GBA games: ITEM POPUPS** (Settings, Gameplay; on by default; from PokeDaisy 1.6). A message when an item goes into the bag, such as "OBTAINED POTION x2", whether it was picked up, given or bought. Loading a save does not count.
+- **GBA games: MOVE ADVICE** (Settings, Gameplay; on by default; from PokeDaisy). A party Pokemon's page lists its next level-up moves and the TMs in your bag it can learn, each with LEARN, SKIP or FORGET <move> and why, worked out from the game's own move data and type chart. For the original games' moves; a hack with its own moves gets none.
+- **GBA games: EGG PREVIEW** (Settings, Gameplay; on by default; from PokeDaisy). An egg's page shows what will hatch from it: its name, picture, types, stats and moves.
+- **GBA games: LEVEL CAP** (Settings, Gameplay; off by default; from PokeDaisy). No Pokemon goes past the top level of the next gym leader's team (by the badges in the save), and with all eight badges the Champion's. FireRed, LeafGreen, Emerald, Ruby and Sapphire in every language; not a known ROM hack.
+- **Hub: Kalos and Alola Pokemon icons.** The combined Pokedex drew a dot for each Pokemon from #650 on, as no DS game has their icons; they now come from Ultra Sun / Ultra Moon (or Sun / Moon) when one is in your games, read from its ROM.
+- **Launcher: first start setup.** A new player is asked a few questions: one screen or two (Android's dual-screen devices), how a DS game's two screens show, fill the screen or keep the DS shape, touch, controller or keyboard, and where the ROMs go (Choose ROMs Folder). Each answer sets the matching setting; Settings > SET UP AGAIN asks again.
+- **Launcher: Add ROMs.** An empty library, or an empty DS, GBA or 3DS tab, has an Add ROMs button: where the ROMs go on this device, and Choose ROMs Folder.
+- **DS games: Pokedex search.** The companion's POKEDEX has a SEARCH row: a Pokemon's name (or part of it) or its number. One not yet seen is found by its number only. The GBA games' POKEDEX has the same SEARCH row, with the same on-screen keyboard (a keyboard's own keys type too; B clears the search).
+- **Android: a change of screen density no longer restarts the game** (#176, a Galaxy Z Fold opened or closed, or Display size changed in Android's settings while playing). Android started the game's screen over and FullDex closed; now the game keeps running and draws at the new size.
+- **Linux, a 120 Hz or 240 Hz variable refresh screen (G-Sync, FreeSync): DS games no longer drop to about 9 FPS** (#250). FullDex asked the driver to hold each picture for 2 or 4 refreshes, which on such a screen can last 100 ms; when the pictures are held far longer than that, FullDex now paces them itself. The GBA games the same (they looked choppy there, a picture every 30 ms). FullDex's window also asks the driver for the screen's fixed rate (NVIDIA's __GL_GSYNC_ALLOWED and __GL_VRR_ALLOWED, Mesa's adaptive_sync), unless you set them yourself.
+- **A new game's blank save is no longer a "Problem".** A GBA game makes its save file at once, empty until you save in the game: Manage Saves said Problem and Play asked about it every time. Now it says No Save Yet; a blank save after one that had a game in it (its backup) still asks.
+- **Settings, ROMS FOLDER:** shows the folder's name; the whole path ran over the row's name.
+- **No games yet:** the library is one card, Add Your Games, saying where the ROMs go with the Add ROMs button, in place of an empty "Your Games, 0 Games" page.
+- **Two screens (AYN Thor and other dual-screen handhelds, Android).** With SECOND SCREEN on DS SPLIT, a COMPANION button under the DS touch screen on the bottom display swaps it for the Companion Window (party, bag, map, Pokedex, battle, guide) and back, as PokeDaisy does; the top screen stays one wide picture. The GBA games now show the Companion Window on the second display as you play (tap its tabs), where they left it empty.
+- **GBA games: a party Pokemon's page.** Its card is headed by its name (it showed the chosen row's, "Put in"), and PUT IN names the box (it could show none).
+- **Launcher: ROMs page buttons after choosing a tab.** Having picked a tab (DS, GBA...) and then opened ROMs, a tap on Choose ROMs Folder opened that tab's Move / Hide menu instead.
+- **GBA companion: a party Pokemon's page opens with A again** (keyboard and controller). Its rows took only a tap, so TAKE ITEM and PUT IN BOX were out of reach without a touch screen.
+- **GBA games: NO HMS NEEDED** (Settings, Gameplay; from PokeDaisy 1.6). Cut, Surf, Strength, Rock Smash, Waterfall and Dive work once you have their badge, without a Pokemon that knows them: the first Pokemon that isn't an egg does it. Ruby, Sapphire, Emerald, FireRed, LeafGreen in every language and the hacks that keep their code.
+- **GBA games: EXP SHARE** (Settings, Gameplay; from PokeDaisy 1.6). The whole party gets EXP from a win, not only the Pokemon that fought: SPLIT shares it out, FULL EXP gives each what one Pokemon alone would get. Eggs and fainted Pokemon get none. Ruby, Sapphire, Emerald, FireRed, LeafGreen and the hacks that keep their battle code; not offered where a hack runs its own (Radical Red, Unbound).
+- **GBA games: fast forward held stays on while you walk** (Discord). A direction pressed with fast forward held ran at normal speed for a quarter of a second, so walking stuttered at every turn. On the overworld with nothing open it now stays fast, as in the DS games; in menus, text and battles a quick tap still moves the cursor once.
+- **Pokémon X and Y saves can be imported** (Discord). The Saves page expected every 3DS save to be Omega Ruby's size (472 KB), so an X or Y save (405 KB, from Azahar or a 3DS) was refused as the wrong size. Each 3DS game now checks its own size: X and Y 405 KB, Omega Ruby and Alpha Sapphire 472 KB, Ultra Sun and Ultra Moon 435 KB.
+- **X, Y, Ultra Sun and Ultra Moon: an Outlines option** (#262), as Omega Ruby and Alpha Sapphire have. In a 3DS game's settings, Outlines off takes away the black lines the game draws around people and buildings from the depth of the scene; the characters' own shading stays. On by default. (Found and checked in X's and Ultra Sun's fields; Y and Ultra Moon use the same passes.)
+- **Android: the game list starts full screen** (#265, PR #267 by JediRhymeTrix), set before its first picture, so the Anbernic RG Rotate (720x720) no longer freezes or goes black at the start.
+- **DS games: fast forward stays smooth on slower PCs such as the Steam Deck** (#246, #244, PR #260 by Volcano08). It chooses how many frames to run for each picture from each picture's real cost as measured on your machine (drawing it, and the music kept at normal speed, had been left out), so it no longer picks more than fit and drops pictures the whole time. On a PC it now always shows a picture every refresh where two frames or more fit in one: 8x on a Steam Deck, which cannot run eight frames a refresh, had shown fewer than 30 pictures a second to run them. And it no longer draws a widescreen world that is never shown (a whole picture at the 3D RESOLUTION, every picture of fast forward), which helps most at 2K and 4K; FAST FORWARD LOW RES makes it lighter still.
+- **DS games: the music in fast forward stays at its normal speed.** Where fast forward shows a picture every second or third refresh, the music had played at half or a third of its speed. Pressing fast forward, or a new song starting, no longer holds the game up for a moment (a tenth of a second the first time, about 30 ms after that), and tapping a direction in a menu with fast forward held no longer starts the song over.
+- **DS and GBA games: Fast Forward Sound off stays silent in menus and battles.** Moving the cursor with fast forward held, to choose a move or an item, played a short burst of the game's sound each time.
+- **HeartGold and SoulSilver (and the hacks built on them, as Heartfelt Gold): the Move Relearner and the move tutors keep both screens up in the merged view.** Moving down the list of moves to teach used to drop back to the top screen alone (the Pokémon's own moves) at every press; now the list stays beside it the whole time.
+- **HeartGold and SoulSilver (and the hacks built on them, as Heartfelt Gold): the Safari Zone's Area Customizer and Mom's savings show both screens in the merged view.** Arranging the Safari Zone's areas (or placing their objects) showed only the top screen's card, and putting money into Mom's bank or taking it out showed only the overworld with the money windows: the areas to arrange and the keypad for the amount, on the touch screen, could not be seen. Both screens now stand side by side the whole time.
+- **HeartGold (and the hacks built on it): the leaves that fall while the Kimono Girls dance for Ho-Oh fill a wide view.** They fell only over the middle 4:3 of the picture, and each leaf touching the screen's edge was drawn out into an orange streak to the side of the view; now they fall across the whole width, without streaks, at any 3D resolution.
+- **Black 2 and White 2: the Memory Link, without a second DS.** Manage Saves has a Memory Link row for Black 2 and White 2: choose your Black or White save (the one FullDex plays, or a .sav in the import folder) and the game gets its memories as the Unova Link brings them over the wireless: the Memory List and its events, the musical's props, and what the game remembers of the first story. As in the game, linking another player's save asks first. Only the key data kept beside the save changes, the save is backed up first, and the Black or White save is only read.
+- **HeartGold and SoulSilver (and the hacks built on them, as Heartfelt Gold): the X menu meets the view's right edge, with the Running Shoes button under it.** On the single-screen view the menu's panel now reaches the right edge (it stopped just short of it), and the Running Shoes button is a bar as wide as the panel, under it, with its button and RUN ON or OFF named below (it was a small copy of the game's button left of the panel's foot). The two stand together in the middle of the view's height, a little smaller to fit, and while running is off the whole bar is grey (the game leaves the button's border orange).
+- **HG-Engine hacks (Heartfelt Gold and others): the Pokédex has every Pokémon, to #1025, in national order.** HG-Engine moves and grows most of HeartGold's tables, and the Companion read them as HeartGold's: the list stopped at Arceus, and an entry had no moves by level, no TMs, no egg moves and the wrong ability when its number was past 255. Each table is now found in your ROM by its shape (hacks build different versions of the engine, which keep them in different places), so an entry has its picture and shiny picture, its Pokédex text, height and weight, its types (the Fairy type among them), base stats, abilities with its hidden one, how it evolves (the engine's new ways too: at night, at dusk, in the rain, knowing a move of a type, with a Dark type in the party, by nature, and the rest), the moves it learns by level (those it learns as it evolves as Evo), its TMs and HMs by the game's own names (TM001 to TM229, HM01 to HM08; the TRs and Omega Ruby's HM07 only when the game hands them out somewhere), its tutor moves (159 in Heartfelt Gold) and its egg moves, and whether you have seen or caught it, from the larger Pokédex the engine keeps in your save. Victini on have their national numbers (#494 on; the engine keeps them 50 further on).
+- **Forms in HG-Engine hacks:** Megas, Primal Kyogre and Groudon, regional forms and the rest each have their own entry, under FORMS on their species' page, with their own stats, types, abilities, moves and pictures (a form with no moves of its own, as a Gigantamax one, has its species'; Back goes to the species). The engine names none of them, so a Mega is named by its stats (100 more than its species', as every Mega's, and only among the forms that revert after battle; X, Y and Z by their Mega Stones' names) and the others by their form number in the game's own list. A species' WHERE TO FIND has its forms' places too, and a party or trainer's Pokémon in a form (as Heartfelt Gold's Hisuian Typhlosion) shows as that form: its icon, types, stats and moves (it showed as its species).
+- **The Fairy type and the game's own type chart in HG-Engine hacks:** TYPE MATCHUPS and an entry's TAKES FROM ATTACKS follow the hack's own chart, read from its battle code (Fairy's matchups, and Steel no longer resisting Ghost and Dark where the hack has it so), and the Pokédex's TYPE filter has Fairy.
+- **Party, Bag and Location in HG-Engine hacks:** the party's Pokémon past #493 are shown (they were left out) with abilities past 255; the Bag reads the engine's larger pockets (245 items, 92 key items, 26 balls; the pockets after Items were read from the wrong place) and has every item's name, icon and description (2,685 in Heartfelt Gold); places, wild Pokémon and where you are on the map come from the hack's own map headers (DSPRE's dynamic headers, as Heartfelt Gold has; they were missing); and a Repel's steps, and FullDex Nav's Repel, use the place the hack's save keeps them (HeartGold's place was used). A hack built without the engine's save changes keeps HeartGold's own save, and is read as that.
+- **PARTY no longer leaves out a Pokémon the game is part way through changing as it is read.** Its words already changed and the rest not are told apart by its checksum. Heartfelt Gold goes over one party Pokémon every other frame, and a read on that beat, as every half-second read could be, left it out every time.
+- **Key trainers first in TRAINER TEAMS** (SEARCH REFERENCE; HeartGold, SoulSilver, Black, White, Black 2, White 2 and their hacks): with nothing searched for, the Gym Leaders, Elite Four, Champions, rivals, Team Rocket's bosses and the other named trainers are listed first, each with its levels (a hack's rematch teams among them), then the other trainers. A team shows each Pokémon's level, held item, and its ability and nature where the trainer sets them, and its moves; HG-Engine's trainer records (abilities, natures, balls, IVs and EVs, and the rest) are read as the engine writes them. Trainers' names in HeartGold, SoulSilver and their hacks show (the game keeps them compressed, and only their classes showed), and PKMN TRAINER has its PK and MN.
+- **Where to find each item** (HeartGold, SoulSilver and their hacks): an item's page (from BAG, or SEARCH REFERENCE's ITEMS) lists the places it is given to you, lies in an item ball or is hidden, and how many, read from each map's own scripts and events; a TM or HM says the move it teaches. In HG-Engine hacks, GUIDE's pages for the HMs and key items are made from the same (where the hack puts them), with the hand-written pages about the story kept.
+- **HG-Engine hacks made with the engine's earlier versions are known too** (Garbage Gold, Mythic Silver, HeartGold Generations, Golden Shield, Iridium, Shadows of Time). They keep a file of moves for each Pokémon, HeartGold's own egg moves, TMs and one-byte abilities, and their forms and icon palettes in tables of their own, so the Companion took them for HeartGold: the Pokédex stopped at Arceus, moves by level were nonsense, forms were "-----" and the newer Pokémon had no icons. Their Pokédex now goes to #1025, each form named (a Mega by its stone where the hack marks only the forms battles change), with its icon, abilities, moves, TMs, height and weight; GUIDE's HM pages name their moves; and their trainers' teams are read, the older extra fields too (a nicknamed Pokémon left the rest of its team unread).
+- **Trainer teams in HG-Engine hacks:** a Pokémon whose level the hack sets as you go (Mirror Gold's level scaling) shows its level as "?" instead of the whole team being left out, and a level no Pokémon reaches in a hack's moves (981, on Koraidon) is left out of its moves by level.
+- **Item descriptions in HG-Engine hacks with items of their own** (Hardlove Gold, Mirror Gold): the engine's descriptions are read even when the hack adds items after them. Every item had none, and the Master Ball the hack's own Starter Card's.
+- **A hack's own types past Dark (Iridium's) no longer stop its type chart being read.**
+- **A hack whose text is laid out unlike its game's turns the Companion off** (Origin HeartGold, made from the Japanese game): its pages showed other text, as dialogue for trainers' names, where the names should be.
+- **GUIDE's NEXT BOSS and GYMS in ROM hacks** (Heartfelt Gold and the other HG-Engine hacks, and other hacks of HeartGold, SoulSilver and Platinum the same way): each leader's team is the hack's own, read from its trainers, instead of HeartGold's or Platinum's. A hack whose gyms are not its game's eight leaders (Mythic Silver, Iridium, Garbage Gold) has neither, as its badges would point at the wrong leader.
+- **The evolution family in HG-Engine hacks** (POKEDEX, and PARTY's evolutions ahead): an evolution into a form is listed (Pikachu into Alolan Raichu) and the engine's unused records are left out.
+- **GBA ROM hacks: POKEDEX reads each hack's own Pokémon** (Radical Red, Unbound, Ultra Violet, Emerald Legacy, Emerald Imperium, Heart and Soul, Wishes of Tomorrow, Generation 3 Evolved, Inclement Emerald, Elite Redux, R.O.W.E. and Monomyth, and the hacks built the same ways). Each table is found in your ROM by what it holds, as the hacks move and grow them: pokeemerald-expansion's (Imperium, Heart and Soul, Wishes of Tomorrow, Generation 3 Evolved: every Pokémon to #1025 and their forms, read from the expansion's own records, with their compressed pictures), the Complete FireRed Upgrade's (Radical Red, Unbound: found where FireRed's own code now loads them), and the hacks with records of their own shape (Inclement Emerald, Elite Redux and its pointed-to names and abilities, R.O.W.E., and Monomyth's own Pokémon). An entry has its stats, types, abilities with the hidden one, moves by level (those it learns as it evolves as Evo), TMs and egg moves where the hack keeps them as the games do, its picture, and where to find it with the time of day where the hack has one.
+- **GBA ROM hacks: PARTY, BAG, LOCATION, the POKEDEX's seen and caught, and BATTLE INFO read each hack's own memory.** The twelve hacks above are known by your ROM's exact version (as PokeDaisy, from whose gamedata and checks most of their addresses come: Wishes of Tomorrow 1.3, Generation 3 Evolved, Inclement Emerald and Elite Redux 2.65.5.2b were found for FullDex): their Pokémon as each keeps them (the expansion's packed fields, the Complete FireRed Upgrade's unencrypted ones, R.O.W.E.'s and Elite Redux's own 76-byte records, Monomyth's own key), their own bag pockets by the game's own names (Medicine, Mega Stones, Power Ups and the rest; Elite Redux's bag, which keeps no quantities, as one list), their money, their larger Pokédex, and their own battle records for BATTLE INFO, with the Fairy type. A hack rebuilt from source that FullDex doesn't know turns these pages off instead of showing another game's memory as its own.
+- **The Fairy type in GBA hacks** that have it: types, TYPE MATCHUPS and BATTLE INFO follow the newer chart (Fairy's matchups, and Steel no longer resisting Ghost and Dark).
+- **BATTLE INFO in HeartGold and SoulSilver (US and Australian carts), and the HG-Engine hacks built on them (Heartfelt Gold and the others):** the foe with its level, HP, types, ability and held item, how each of your moves does against it and your party's matchups, in the Companion Window's Battle tab too. It said "cannot read this game's battles yet". A Mega or regional form in battle shows as that form, and the engine's earlier versions (one-byte abilities) are read their own way.
+- **Item icons sit in the middle of their space** (BAG and an item's page). The DS games draw each item in the top left corner of its 32 x 32 picture, so the icons sat high and to the left of their row.
+- **iPhone and iPad: games have sound with the Ring/Silent switch on silent** (#116). The switch muted the game, as it mutes a phone's alerts; now the game plays like a video does, and the player's own music still plays alongside it. GBA games too.
+- **Ultra Sun and Ultra Moon: the battle buttons keep their words after the X menu** (#264). Opening the X menu and then starting a battle left the battle's FIGHT, POKÉMON, BAG and RUN buttons blank, with the X menu's L and R stretched across FIGHT: the words were written into the picture the X menu's labels had used, at its old size. The 3DS programs now make that picture again at the new size (in 1.7.1's rebuilt 3DS programs, on every platform).
+- **3DS games in Spanish, Italian and French: the help for settings that can be turned off reads right.** "Off" is "No" or "Non" there, and five help lines read as "not" (the Outlines help said turning it off does not save the graphics card any work); the setting's name is now in quotes.
+- **Portuguese (Brazil)** interface language, for the launcher, Fulldex menus and the Guide. DISPLAY > LANGUAGE > PORTUGUÊS, or AUTO on a Brazilian system locale. The Companion pages (PokeDaisy) stay in English for now, as they do for Japanese and Korean.
+- **3DS games: the Mega Evolution button shows in ordinary battles** (#199), not only in the Battle Maison.
+- **3DS games: building a game no longer stops at one part that fails to compile** (#204). That part is built again on its own, then without optimisation, and the rest goes on.
+
+### Guides
+
+- Guide: explain Hold-mode cursor assistance and how to keep fast forward continuous while selecting DS battle commands (#246).
+- Explain custom DS Action Replay files on Android, accessible Cheats Folder selection, exact ROM filenames and the current lack of an in-app text editor (#259).
+- Guide: replace obsolete Builder 0.1 instructions with the current Put On My Switch/Phone setup flow (#261).
+- Guide: explain the existing custom 3DS PNG texture-pack loader, supported folders and filenames, and the HD textures setting (#266).
+- Linux guide: explain x86_64 versus aarch64 downloads and how to diagnose an exec format error (#254).
+
+### DS and GBA
+
+- DS and GBA zoom offer finer 1.1x, 1.2x, 1.3x and 1.4x choices (#253). GBA keeps larger whole-pixel choices and limits fine choices to its supported map window. Text, menus and battles still pull the camera close automatically.
+- GBA: pace presentation at 60 pictures per second when the graphics driver accepts vsync but does not wait for it (#250). This addresses the runaway presentation counter; the broader DS/3DS slowdown still needs device verification.
+- DS games on phones can use the explicit Vertical layout in portrait orientation, with touch controls below the stacked screens. Other layouts stay in landscape; GBA and 3DS portrait support are unchanged (#58).
+- Save-state dates classify Today and Yesterday using local calendar dates, including 23-hour and 25-hour daylight-saving days. Future-dated files show their actual date. FullDex DS/GBA state timestamps on Switch use the console time zone rather than newlib UTC.
+- DS save states refuse directories or special files at a slot or previous-state path, preserving those paths instead of moving or deleting them during a save.
+- DS and GBA state recovery refuses directories or special files at pending/recovery filenames, preserving those paths rather than moving or deleting them as interrupted state files.
+- **DS: sharp text follows changing crops and transparency.** The sharp 2D and text layer kept old pixels when only its cut or see-through rules changed, and a failed texture upload could leave a stale picture on screen; both are redrawn now, and a failed upload is tried again on the next frame.
+- **DS: no stale picture when sharp scaling fails.** If the sharp enlargement cannot be prepared, that frame shows the fresh picture unenhanced and tries again on the next one.
+- **DS: less work putting the widescreen picture together.** The soft side bars reuse their colour sums, the uploaded world is kept while the game has not changed it, and the coverage coordinates are worked out once per row and column. The picture is the same pixel for pixel; on the Switch, putting it together in HeartGold's Goldenrod went from 7.6 to 5.8 ms a frame.
+- **DS performance diagnostics:** detailed logs no longer reset the wait counters that the per-frame timing file and LOWER RES WHEN BUSY read (a frame could show a wait of trillions of milliseconds). A repeatable six-setting comparison plan and report tool are in tools/.
+
+### Saves and folders
+
+- Changing the saves folder now stops on unreadable folders, failed copies or linked paths inside either folder, keeping the current folder active. Existing destination saves are preserved, and sibling folders such as `saves-backup` are accepted.
+- Choosing a folder for save states, cheats or settings now keeps the current folder active if copying fails. Nested destinations and linked entries are rejected instead of switching to an incomplete copy.
+- Recovery after an interrupted folder move keeps files on both sides while the move was still copying. It no longer deletes matching destination files that may have existed before the move; a retry can reuse complete copies.
+- A folder move now checks that its recovery journal closed successfully before using it. A buffered write failure keeps the previous journal instead of replacing it with a truncated one.
+- Folder-layout migration and undo stop if a directory cannot be fully listed or contains linked paths. FullDex keeps the current layout instead of moving only the readable files and hiding the rest.
+- Folder moves refuse source and destination paths that identify the same file. Recovery also preserves such files in older move journals instead of deleting the only copy through a folder alias.
+- Folder-based cloud sync stops when an existing remote save cannot be read, instead of treating it as missing and uploading over it. Resolve the read problem before retrying.
+- Switching games while a cloud save is still busy clears the previous game's sync context. If the new game cannot start syncing yet, a message explains that cloud sync is off for that session; later save events cannot reuse the previous game's path.
+- **Settings keep long values when they are rewritten.** Long folder paths and comments were cut into pieces when controls or launcher options were saved, and a piece could be read as a control. Settings are now read whole line by line, and a file that cannot be read completely is left as it is instead of being rewritten without its other lines (the log says so).
+
+### Shortcuts
+
+- Desktop shortcut lookup and removal now use the same supported-game rules as creation. Selecting a ROM hack on Windows or macOS no longer finds or removes the original game's shortcut instead.
+- Desktop shortcut removal now reports permission and deletion failures instead of saying the shortcut was removed. If the launcher entry cannot be removed, its icon is kept and later removal steps stop; already missing entries remain harmless.
+- Linux desktop shortcuts honor a custom XDG config folder and a disabled desktop. Applications-menu shortcuts still work, while home-directory desktop entries are left alone when the desktop is disabled. Invalid relative XDG base paths use the standard defaults.
+- Linux shortcuts decode quoted desktop-directory paths correctly, including escaped quotes, backslashes and dollar signs. Malformed or unsupported assignments are ignored without executing shell text.
+- Linux shortcut names preserve leading spaces in custom display names. Desktop-entry spaces are escaped explicitly; exact ROM arguments and working directories remain covered by launch tests.
+- Steam shortcuts reject excessively nested, damaged VDF data instead of exhausting the launcher stack. Unsupported files are left untouched.
+
+### 3DS setup
+
+- **3DS preparation on Linux:** signals no longer interrupt the output reader or make an unfinished preparation process appear successful. Failed reads and unavailable process results are reported as errors.
+- **Quitting during 3DS preparation:** the background worker keeps its state alive through shutdown, avoiding access to freed preparation text or a destroyed mutex. Quitting still does not wait for the build.
+- 3DS setup reports a blocked tool path when a directory or special file occupies the place of a required file. It preserves the obstruction and allows retry after it is resolved, instead of reporting an incomplete copy as successful.
+- 3DS runtime-kit copying refuses overlapping source and destination folders before creating files. This prevents copying a kit back into itself or modifying its source through an enclosing destination; separate sibling folders remain supported.
+- 3DS setup on Windows enumerates long runtime-kit folders through the wide Windows API, preventing the MinGW directory iterator from reading the wrong folder and failing to copy required files. Existing destination files are preserved.
+
+
+## FullDex 1.7 (20 November 2026)
+
+- **Pokémon X, Y, Ultra Sun and Ultra Moon (3DS beta).** FullDex lists a .3ds dump of any of them with your ROMs and plays it the same way as Omega Ruby and Alpha Sapphire: on a PC the game's code is built once from your dump (about 5 minutes), on a phone too. Each keeps its own save (pokemonx.sav, pokemony.sav, ultrasun.sav, ultramoon.sav) with your other saves.
+- **The 3DS games on your Switch, set up from FullDex on a Windows PC.** In a 3DS game's Game Options, Put On My Switch finds the Switch's SD card in the PC, builds the game from your own dump (5 to 10 minutes) and copies it to the card, with the shaders the Switch saved as missing. The Switch tools download once (about 90 MB). On the Switch, a dump that is not set up yet says how. Save To A Folder Instead works without a card.
+- **The 3DS games at full speed on phones, with the help of a PC.** Put On My Phone builds the game's code on a Windows PC in a few minutes. Put that file beside the dump on the phone and FullDex uses it on the first Play. A phone can still build it itself (about 25 minutes, plugged in), or play right away through the emulator.
+- **3DS games: Vulkan on Windows, Linux and Android, beside OpenGL.** The game's Settings > Graphics: Auto, Vulkan or OpenGL, from the next start. Auto uses Vulkan on Windows with AMD or Intel graphics and OpenGL everywhere else (Linux, phones, NVIDIA). On Linux the Vulkan program ships beside the OpenGL one (pokemon-oras-vulkan); on Android it is a second library in the app, started for a game set to Vulkan. If Vulkan cannot start, the game goes back to OpenGL by itself: on Windows and Linux in the same start, on Android with one restart, and it stays on OpenGL until Graphics is changed again.
+- **The 3DS games' own menus in FullDex's language:** English, Spanish, Italian, French, German, Japanese and Korean.
+- **Nintendo WFC: online play and Mystery Gifts through a community server** (SETTINGS > OPTIONAL FEATURES > NINTENDO WFC, off to start). Nintendo's WFC servers closed in 2014; with this on, the names under `nintendowifi.net` resolve to AltWFC/WFZwei instead (`wfc_server` in `settings.cfg` for another server), and the games' own online menus work again: Mystery Gift's GET VIA NINTENDO WFC (one gift at a time, received in the game), the GTS and the Wi-Fi Club. Set up a Nintendo WFC connection in the game once (any access point; automatic DNS is fine). The community servers are not run by this project and may change.
+
+- **A Spanish (or other full-size) DS game is its own game again, not a ROM hack.** 1.6 treated a full-size dump that matched no listed release as a hack: the Hub showed it read-only and it played from a save of its own. Only a trimmed ROM is a hack now. A save played that way since 1.6 is put back as the game's own, and the save it replaces is kept as `.before-1.6.1`.
+- **Auto Save State and Resume on Start (DS and GBA games, both off by default)** (#214). Settings > Playback in DS games, Controls in GBA games. FullDex keeps a separate state every minute, when the app goes to the background and when you quit, and can start the game from it next time. Your in-game save and your manual slots are left as they are, and a changed ROM or hack gets its own automatic state.
+- **A save state cut short no longer stops its slot working.** If FullDex closed while writing a state (a crash, the power going), that slot refused to save again until a file was deleted by hand. The half-written file is now kept aside as `.pending.failed` and the slot saves as normal.
+- **Reset Game shortcut** (#168): Controls > Keys and Buttons > Reset Game. It has no key or button until you choose one.
+- **RetroAchievements: a card when you unlock an achievement**, with its badge, title, points and how rare it is, and a Game Mastered card when you finish the set (thanks OzWookiee). It uses FullDex's own glass style; RetroAchievements > Unlock Banner > Classic gives the pixel-font card instead.
+- **Settings answer to the controls you can see** (thanks to the input work in #210). On Off/On pills, arrows and picture cards, a tap or click changes the setting directly; the mouse wheel scrolls settings pages and lists; tapping outside a pop-up cancels it; rows that open a page say so and show their current setting underneath. A and Enter still change a setting, as before.
+- **UI Size** (thanks a1ex4): larger menus and overlays for small screens such as 640x480 handhelds. Auto picks 1.5x below 720 lines; 1x to 2x can be chosen.
+- **GBA pause menu: swiping scrolls it** (#203) instead of switching a cheat on or off under your finger.
+- **Right stick zoom works when Swap Screens is on another button** (#206).
+- **Linux:** the ROMs folder is chosen with your desktop's own folder picker (KDE or GNOME), and Cancel really cancels (#200). On screens of 120 Hz and up, a graphics driver that ignores vsync (as with NVIDIA PRIME offload, `DRI_PRIME=1`) no longer makes the game run about 3.5 times too fast (#211).
+- **HeartGold and SoulSilver battles (and the hacks built on them, as Heartfelt Gold):** the Mega Evolution move list now also works in the white-background battles (in buildings and Gyms, as Jasmine's) and while the button flashes from a press.
+- **HeartGold and SoulSilver (and the hacks built on them, as Heartfelt Gold): a battle's Yes / No buttons on their own.** "Make it forget another move?", "Will you switch your Pokémon?" (the Switch battle style, before the other trainer's next Pokémon comes out) and the battle's other two-button questions show only their two buttons, made smaller, one above the other at the right end of the band below the battle, with the message box beside them, as the battle's commands are laid out (and as Black and White lay out these questions): nothing of the battle is covered (they had covered the player's HP box). They are cut along their own rounded outlines, without the band of the touch screen's background round each (white in a building, light green in grass) or a frame, and the message box reaches them on a wide view and is drawn a little smaller on a narrow one when its question is long. "Will you switch your Pokémon?" had not been recognised (its "Switch Pokémon" label crossed the spot where the buttons were looked for), so the whole touch screen was pasted over the battle instead. The game's cursor and a pressed button's flash show as on the DS, and the buttons go as soon as one is pressed.
+- **3DS games:** a decrypted dump without the NoCrypto marker is recognised instead of being called encrypted (#209, thanks OzWookiee). An install cut short is repaired on the next launch, including deep Windows folders with long paths (#208). The game's own renderer details now go into game.log, to help with slow-speed reports (#218).
+- **Android:** two crashes at start-up fixed: one while the screen was still being set up, one when the graphics chip refused to start (the processor now draws the game instead). The README explains where Android saves go and how to choose your own Saves Folder (#205).
+- **Fast forward on the Switch really is faster** (#227). At the Switch's standard processor speed a DS game could not run ahead, so fast forward only reached normal speed and looked choppy. FullDex now raises the processor to 1785 MHz while fast forward is on and puts it back after: about 1.6 times as fast in Black, and smoother.
+- **3DS games start faster the first time, most of all on phones.** The first start made the game's shaders by reading the whole dump (2 to 4 GB, minutes of black screen on a phone); it now reads only the few megabytes that hold them. X, Y, Ultra Sun and Ultra Moon also get their shaders ready during setup now, so they no longer stutter as each one is first needed.
+- **Display > Picture: Sharp Pixels (recommended) or Blurred.** It was called Smooth Scaling, which sounded like an improvement; Blurred is what it does to text and menus. Your choice is kept.
+- **3DS games fill a phone's wide screen by default.** Aspect Ratio starts at Fill screen: on a 20:9 phone the game fills the screen with more of the world at the sides (Ultra Sun and Ultra Moon's field too, which stayed 16:9). On 16:9 screens it looks as before; a saved choice is kept.
+- **Ultra Sun and Ultra Moon: the opening movie and title screen show again.** They stayed black until a button was pressed, on every platform.
+- **Omega Ruby and Alpha Sapphire: the speech box is whole in widescreen.** Its ends were stretched apart from its middle (a step at the left, the white past the frame at the right); it now keeps the 3DS's own width, centred.
+- **3DS games on phones: the Menu button stays when the touch controls are off,** so the menu (and the setting to bring them back) can always be reached without a controller.
+- **3DS games in fullscreen hide the mouse pointer** while you play with a controller; it comes back for a moment when the mouse moves.
+- **A 3DS dump named .cci is renamed to .3ds** when FullDex finds it with the ROMs, so it shows up without renaming it by hand. A .cia renamed to .3ds now says it is a .cia, not just "not a 3DS cartridge dump".
+- **The launcher's notes on 3DS files it can't list** (a .cia, an encrypted dump, the 3DS folder missing...) are now in all seven languages.
+- **Emerald Imperium (1.3.1) in widescreen**, with its name and picture.
+- **Monomyth's map edges in widescreen**: past the strip of the next map the game keeps, the wide picture showed a column of border trees. It now draws the next map there, as Emerald and FireRed already did.
+- **Monomyth 1.2 in widescreen**, with Zoom and its name and picture. 1.2 moved its code, so it has a widescreen patch of its own; 1.0 and 1.1 keep theirs.
+- **A GBA hack's xdelta patch made without file names is no longer listed as a DS hack that can't be played** (Inclement Emerald, beside its ROM). Its size says it is a GBA patch.
+- **Updating works when FullDex is on another drive than its folders** (moved to an external drive): the new files are copied across instead of failing.
+- **Every 3DS game shows in the library.** One whose dump isn't found says Add ROM over its cover, and choosing it says where the dump goes (all seven languages). Mac, iPhone/iPad and ARM Linux keep Coming Soon.
+- **A card while a 3DS game is prepared for the first time** (#225, thanks OzWookiee): the game's name, the step it's on (unpacking, translating, building, shaders, finishing), a progress bar and the time so far.
+- **A much bigger Guide for Black, HeartGold, SoulSilver and Platinum** (#220, #221, thanks OzWookiee): NEXT STEPS through the whole story, GYMS (the type to bring, the badge and TM), WHERE IS (HMs and key items), EVOLUTIONS, LEGENDARIES, POST-GAME and TIPS, plus HERE (the wild Pokémon of the place you're in), NEXT BOSS and STUCK? (the blockers people hit and what clears them). Long answers scroll with the wheel or a finger.
+- **The pause menu, companion pages, Pokédex and Guide in all seven languages:** page titles, setting descriptions, the party summary, bag, battle info, stats, effectiveness, Pokédex facts, cheats, backups, achievements and type names. Japanese text wraps between characters.
+- **Pokédex: a Pokémon's whole evolution family, and what's ahead for each Pokémon in the party** (#224, thanks OzWookiee). An entry's facts (egg groups, growth rate, gender share, hatch steps, EV yield, how and when it's found) are in every language.
+- **Cheats: a code that needs a button held or pressed shows those buttons in a bright preview card** (#223, thanks OzWookiee).
+- **Fast forward in even steps where the 3D runs at half speed** (#178): at 3x the gen 4 overworld no longer shows 1 and 2 frames on by turns.
+- **Text stays sharp at an uneven scale** (#183): text boxes and menus keep whole pixels while the moving world keeps its even ones.
+- **A GBA hack's own name and picture (Radical Red, Unbound, Monomyth...) only for that hack:** another FireRed-engine hack that fits Radical Red's widescreen patch keeps its own name and its widescreen.
+- **Switch: HOME MENU ICONS shows INSTALLING... and its result** (#170); the row had kept saying INSTALL after the icons were made.
+- **Game tiles: a long name keeps its size;** a built 3DS game's tag shortens first.
+- **iPad: the game list stays still under your finger,** and the system keyboard no longer covers the list's own (thanks moomof, #219).
+- **Game Options in the launcher** keeps its focus and opens the selected game's menu under the button (#191).
+- **About > Credits:** OzWookiee, Saiborg23 and elripalda.
+
+## FullDex 1.6 (16 November 2026)
+
+- **Linux and Steam Deck at 120 Hz (docked) stay at 60 fps** (#173): the graphics driver now holds each picture for two refreshes; FullDex timed it itself from when the last picture was handed back, which on the Deck docked at 120 Hz came back late and cost a refresh, so the games ran at 40. The GBA games too, and the same at 180 and 240 Hz (three and four refreshes a picture).
+- **ROM hacks that are trimmed (Renegade Platinum) are known as hacks again.** A smaller ROM was read whole, matched none of its game's releases and was then left "unknown", so it was listed, played and synced as its game, with its game's save (Platinum's for Renegade Platinum). It is now a hack with its own name and save, and Manage Saves checks a ROM first. A hack's save is also looked for in the saves folder (since the tidy folders), not beside the ROM.
+- **The version on the About page:** FullDex 1.6, also in the log (the releases are numbered from now on).
+- **FullDex Nav in the GBA games** (Ruby, Sapphire, Emerald, FireRed, LeafGreen and the hacks the Companion knows): the DS games' watch, opened with a click of the left stick (N on a keyboard) while you play, the game running behind it. Fly opens the Fly page (the towns, and Free Flight), Party, Open PC (your boxes), Map, Pokédex and Bag open the Companion's pages, Repel uses the strongest Repel in your Bag at once, Encounters counts wild battles (shown on the picture if you like, SELECT sets it to 0) and Reset resets the game (A twice). Before, the left stick opened the pause menu in the GBA games.
+- **FullDex Nav on phones and with the touch controls** (DS and GBA games): the watch is smaller, its text bigger, and it sits on the right clear of A and R instead of in the middle (the Wheel style stays in the middle). The "A: Use B: Close" hint is left out there, as the apps are tapped. The GBA games get the same four Nav styles as the DS games (Display, Nav Style: Modern, Classic, Simple, Wheel).
+- **Back from a page FullDex Nav opened goes back to the watch** (DS and GBA games): Party, Map, Pokédex and Bag (and Open PC and Fly in the GBA games). Before, Back went to the Companion's menu and then the pause menu. A page opened from it (a Pokémon in Party) still goes back to its page first.
+- **Pokémon moved or swapped with the Hub are in the Pokédex** (#185): the game they arrive in now has them as seen and caught, as a trade in the game does (an evolution on the way too). Before, they were in the box or party but not in the Pokédex.
+- **Cloud saves and the Hub with the tidy FOLDERS** (#186, #187, #188, #189, #190; PR #192 by OzWookiee): the Hub reads and syncs the save the game plays (it read the settings folder's, so Black and White's boxes, party and Pokédex looked out of date); the sync when a game starts and after a save finds the Hub's cloud settings again; a save that cannot be read is never replaced from the cloud; a failed sync says why, and an expired Google sign-in offers Sign In again; a crash when quitting during a sync.
+- **Steam shortcuts** (PR #197 by OzWookiee): ADD TO STEAM in a game's menu (A on a game) and STEAM LAUNCHER in Settings, Shortcuts, with the box art; Steam must be closed; your other Steam shortcuts are kept (the file is backed up first). Without Steam the same item adds a desktop shortcut.
+- **Widescreen for Generation 3 Evolved v1.0.22** (PR #184 by Saiborg23), as Radical Red and Unbound have it.
+- **RecompLauncher** (PR #182 by elripalda): FullDex can be installed and updated from RecompLauncher.
+- **NAV STYLE: OFF** (#181; DS and GBA games, Display): the left stick works as it did before FullDex Nav, the next screen layout or companion tab in the DS games and the pause menu in the GBA games. The watch still opens with its key (Tab in the DS games, N in the GBA games) or the NAV button on a phone.
+- **A game started from a Steam or desktop shortcut ends with it** (#196; Windows, Linux, Steam Deck, Mac): QUIT goes back to Steam or the desktop, not to the game list. Starting FullDex itself still goes back to the list.
+- **Repel from FullDex Nav in Black 2 and White 2**: the strongest Repel in your Bag is used (one taken from the Bag) and the Companion shows its steps, as in the other DS games. Before, Nav's Repel said "not in this game yet" there. The game counts the steps down as you walk and asks to use another when it runs out.
+- **A 3DS dump opened with FullDex** (Open With, a double-click, a Steam shortcut with the file, Linux / Steam Deck and Windows) now opens the 3DS game: the list, with its code being made the first time, then Play. Before, the file was handed to the DS player, which showed green bars in a window called "Pokemon SoulSilver". That window is now called FullDex when no game is known. Fixed too: quitting FullDex after a 3DS game's code had been made (or while it was being made) ended with a crash on Linux.
+- **A 3DS file with your ROMs that is not listed says why** (#155): an encrypted Omega Ruby or Alpha Sapphire dump (decrypt it first, with GodMode9 on your 3DS), a .cia (FullDex plays .3ds dumps of the cartridge), a .cci (rename it to .3ds), another 3DS game, or the download's 3ds folder missing beside FullDex. Before, an encrypted dump was listed and then could not be prepared, and the others were left out without a word.
+- **Omega Ruby and Alpha Sapphire saves in Manage Saves and cloud saves** (Windows, Linux, Android, Switch): their `omegaruby.sav` and `alphasapphire.sav` (the copy of the game's save their program already keeps with the other games' saves) now have Manage Saves (Healthy, Restore A Backup, Export, Import) and sync with cloud saves, and follow a saves folder of your own. The launcher keeps the copy and the game's own save the same too, before a game starts and when it ends: whichever was written last wins, the one it replaces backed up first, and a backup is made each time the game starts. On the Switch the copy is in the game's folder's `saves` folder, where its program keeps it.
+- **Zoom and look around in the DS games** (beta): on the overworld a click of the right stick (C on a keyboard) zooms out to 1.5x and 2x and back, the right stick (I, J, K, L) looks around, and walking brings the view back to you. Text, menus and battles come back close by themselves (AUTO ZOOM IN, under Display). In Black, White, Black 2 and White 2 more of the map is kept loaded above and below while it is on, so a zoomed-out view finds land. Everything else stays: high-resolution 3D, 60 fps, the one-screen layouts.
+- **Zoom and look around in the GBA games** (Ruby, Sapphire, Emerald, FireRed, LeafGreen, Ultra Violet and Monomyth): the same controls, out to 1.5x and 2.2x, the world past the screen rebuilt from the game's own map (adapted from PokéDaisy). The HD filter, LCD effect and colour correction stay on while zoomed.
+- **Fly from FullDex's menu in the DS games**: Fly on the Location page, Quick Actions and Extras lists the towns you can fly to and takes you there (HeartGold, SoulSilver, Platinum, Black, White, Black 2, White 2; adapted from PokéDaisy). It needs a Pokémon that knows Fly, as in the game.
+- **A fuller Pokédex, read from your own game.** In the DS games (Companion, Pokédex, then A on a Pokémon) each entry now has its battle picture and shiny picture, where to find it (place, how and levels), catch rate, gender ratio, egg groups, hatch steps, height, weight, EV yield, what it takes 4x, 2x, half, a quarter or no damage from, its TMs and HMs, move tutor moves and egg moves, and the list can be shown by type. The GBA games get a Pokédex tile in the pause menu with the same pages (Ruby, Sapphire, Emerald, FireRed and LeafGreen in every language; stats and abilities in Radical Red and Unbound). ROM hacks show their own changes (Renegade Platinum's moves and tutors, Radical Red's abilities). Nothing from the games is bundled.
+- **The pause menu is a grid of ten tiles** in the DS and GBA games: Resume, Save, Load, Fast Forward, Cheats, Pokédex, Companion, Achievements, Settings and Quit, in two rows of five. The Pokédex has a tile of its own (it was inside Companion), and Fast Forward is a tile again, with whether it is on in its corner.
+- **Companion for the GBA games** (Ruby, Sapphire, Emerald, FireRed and LeafGreen, every language), as the DS games have it: Party (each Pokémon's stats, IVs, EVs, nature, ability and moves), Bag (every pocket), Location (where you are, the wild Pokémon there with how you find them and their levels, and in Ruby, Sapphire and Emerald the region's map with you on it), Battle Info (in a battle, the foe's types, ability, HP and stats, how hard each of your Pokémon's moves hits it, and what it takes extra or less damage from) and Guide (answers to common questions, each hidden until you choose it). Read from the game as it runs; nothing from the games is bundled.
+- **Gameplay options for the GBA games** (Settings, Gameplay; adapted from PokéDaisy): Instant Text, Reusable TMs, Run Indoors, Wild Encounters (Normal, 75%, 50%, 25% or Off), Shiny Odds (up to 1 in 128; Pokémon already caught never change), and separate Battle, Text, Bike and Surf speeds without fast forward. Each is found in your own ROM by the code it changes, so every language works, and hacks that kept that code; a game only shows the ones it has. The game file is never changed.
+- **Day and Night for the GBA games** (Display): outdoors follows your clock, a warm dawn, plain day, an orange dusk and a blue night. Only the colours as they are drawn change; text boxes, menus and battles keep their own.
+- **Following Pokémon for the GBA games** (Display): your first Pokémon walks behind you, in the games Zoom and Look Around supports. Its walking sprites come from your own HeartGold or SoulSilver in the ROMs folder, read from the ROM each time and never saved; the very biggest Pokémon (Steelix, Wailord, the box legendaries and a few more) have no sprite there, so they don't follow. It appears after your first step and stays off while surfing or in a battle.
+- **Use, give and take items from the GBA Companion** (Companion, BAG and PARTY): a Repel keeps wild Pokémon away; medicine, vitamins and PP items go to the Pokémon you choose, each greyed where the game would say "It won't have any effect"; any holdable item can be given (what it held goes back in the bag); in PARTY, a Pokémon's held item can be taken. Done by the game's own item code, so nothing is ever lost. Ruby, Sapphire, Emerald, FireRed and LeafGreen.
+- **Teach TMs and HMs from the GBA Companion's BAG**: TEACH opens the game's own "Teach which POKéMON?" screen, with ABLE / NOT ABLE / LEARNED, forgetting a move and the game's rules for the TM, and goes back to the field when it closes. Emerald, FireRed and LeafGreen (Ruby and Sapphire's screen can only go back to their own Bag).
+- **The foe's team in the GBA Companion's BATTLE INFO**: in a trainer battle, the trainer's whole team in order and how many are left. The Pokémon out and any already seen or hurt show by name with their level and HP (each with its own card beside it); the rest stay hidden as "? ? ?" until they come out. Ruby, Sapphire, Emerald, FireRed and LeafGreen.
+- **Boxes in the GBA Companion** (Companion, BOXES): every PC box as it is now, each Pokémon with its full card (level and stats worked out as the game does when it leaves the box). Choose one to take it into your party or swap it with a party Pokémon; in PARTY, choose one to put it in the current box. Done the way the game's own PC does it, with its rules (not your last Pokémon that can fight, Mail removed first), on the field. Ruby, Sapphire, Emerald, FireRed and LeafGreen.
+- **Fly from the Companion in the GBA games** (Companion, FLY): pick a town you've been to and the game plays its own Fly, cut-in and landing included. It asks what the move asks: a Pokémon in your party that knows Fly, the badge for it, and a place you could fly from. Ruby, Sapphire, Emerald, FireRed and LeafGreen (the English releases; each game's code is checked first, so a version it doesn't know just has no FLY).
+- **Free Flight in the GBA games** (Companion, FLY, FREE FLIGHT): ride the game's own Fly bird over the map yourself, through trees, water and mountains and across into the next route or town. The D-pad steers, A held goes faster and B lands on the nearest place you can stand. Ported from PokéDaisy's Free Flight (its shadow, clouds and wind lines too). It asks what Fly asks: a Pokémon that knows Fly, its badge and a place you can fly from.
+- **Fly On** (Settings, Gameplay): what Free Flight carries you on. The game's bird, your own Pokémon that knows Fly (its sprite from your HeartGold or SoulSilver, the player riding on its back), any Pokémon you like (picked from a list in Companion, FLY, FLY ON, with a preview of its sprite: every one up to Arceus that HeartGold has a sprite for, and without HeartGold every one up to Deoxys as the game's own party icon), Emerald's own Latias, Latios, Rayquaza, Lugia, Ho-Oh and Deoxys, or in FireRed and LeafGreen their own Articuno, Zapdos, Moltres, Lugia, Ho-Oh and Deoxys (from your HeartGold or SoulSilver where it has them; without those games, Emerald's own story sprites, or the game's own party icon, so they still face the way they fly), or PokéDaisy's air balloon, helicopter, zeppelin and plane.
+- **Clouds over unexplored places** (Settings, Gameplay, on by default): while you fly, a bank of clouds covers every map you haven't stood on yet and clears as you reach it. FullDex notes the maps you walk through from now on, kept beside your save; for a save from before, the towns you have visited and the routes next to them count as seen.
+- **GBA fast forward music plays each song in full** at its own speed and pitch (adapted from PokéDaisy): a hidden copy of the game records each song the first time you hear it, cut where the song loops, and fast forward plays that recording from where the song has got to. Recordings are kept between sessions (up to about 400 MB). Songs that end by themselves keep the old fast forward sound.
+- **Battle buttons in other languages** (contributed by a1ex): a label wider than the English one (ATTAQUE, FUITE) is no longer split across the button.
+- **Companion no longer costs frame rate.** Its frosted glass, which read the screen back and blurred it while the Companion's window or HUD was up, is off by default: the panels are dark glass instead. FROSTED GLASS on the Companion page turns it back on.
+- **BATTLE BUTTONS: SUN AND MOON** for the DS games: FIGHT across the top in red, POKÉMON, BAG and RUN below it, in the later games' colours, with the D-pad and A working as well as touch.
+- **Credits**: PokéDaisy is credited on the About page and at the bottom of the README; the in-game "Based on PokéDaisy" lines are gone.
+- **Touch-only screens with a controller: Diamond, Pearl, Platinum, Black and White.** The right-stick touch cursor now comes on by itself for Poffin cooking, Underground digging, contest dressing up, Ball Capsule seals, the Musical's dressing up and the Trainer Card signature, as it already did in HeartGold and SoulSilver. It never did before: those screens were looked for but not watched.
+- **Platinum, Diamond and Pearl: Poffin cooking with the pot large.** In the one-screen view the pot fills the height of the picture, the top screen beside it smaller (it was half size, side by side), and HYBRID shows the pot as the large screen (it was the small one).
+- **Black and White: the Musical's dressing up with the touch screen large** in the one-screen view (it was half size beside the curtain), so the props are easier to drag.
+- **Diamond, Pearl and Platinum: the contests' dressing up on one screen.** The touch screen large, with the theme along its top and the countdown heart large beside it, cut from the top screen (whose message box is empty while the clock runs).
+- **Platinum, Diamond and Pearl: the Underground in the one-screen view.** The games put the world on the touch screen there and the radar's map on the top one; the one-screen view showed the map with the world drawn around it, so you could not see yourself. Now the world is shown widened across the view, as the overworld is, with the radar's map over its top left corner.
+- **Credits**: CharizardMT (GreninjaMaster89) for the Black and White battle buttons, the HG-Engine Mega Evolution button and the HeartGold / SoulSilver layout fixes, meltingmagnetz for help with the Pokédex, and Jeezer for the tidy folders idea, on the About page.
+- **FOLDERS OF YOUR OWN**: SAVE STATES FOLDER, CHEATS FOLDER and SETTINGS FOLDER (Settings, Game List), and SAVES FOLDER on Android too: point each at a folder of your own (a Syncthing or RetroArch one, say); what you have is copied there, nothing replaced. The folder picker on Windows, Android, Linux (zenity or kdialog) and macOS.
+- **FOLDERS**: saves, save states, cheats and FullDex's own settings files each have a folder of their own (saves, states, cheats, settings), so the ROM folder keeps only the ROMs (on a phone, the rest in one FullDex folder inside it). New installs start that way; an update moves your files once, carefully (each copied and checked before the original is removed), and says so. A saves folder of your own is left as it is.
+- **FULLDEX NAV: REPEL** (DS games: HeartGold, SoulSilver, Platinum, Black, White): uses one from your Bag, the strongest you have, as using it from the Bag would. Lit only when you have one.
+- **iPhone and iPad: the game list turns with the device.** It stayed upright whichever way you held it; now it follows the device, landscape too (upside down as well on an iPad). Games are still sideways.
+- **Linux and Steam Deck: Omega Ruby and Alpha Sapphire (3DS, beta)**, as on Windows: put your own dump (.3ds) with your ROMs, choose it once to prepare it (5 to 15 minutes), then play. In the x86_64 download (AppImage and tar.gz); on ARM Linux they stay as Coming Soon.
+- **FULLDEX NAV, a quick menu on a watch** (DS games): L3 (the left stick pressed), N on the keyboard or NAV on the touch controls (beside L) opens it while you play. Fly, Party, Open PC, Encounters (how many wild Pokémon you have met, on its icon; kept beside your save, it can also show on the picture), Reset (A twice), Map, Pokédex and Bag, each a tap or a press away. NAV STYLE (Display) chooses MODERN, a watch with a graphite case and a glass face, CLASSIC, a red watch, SIMPLE, a plain glass card, or WHEEL, its apps alone in a ring that the stick points at. The left stick's press no longer cycles the companion's tabs.
+- **ASPECT RATIO in the launcher's Display settings,** as well as in the game's own Display menu (one choice for both).
+- **The companion window keeps clear of your Pokémon's HP in a battle.** While a battle is on, it ends half way down the screen, above your HP box, in every game; the rest of the time it is as tall as before.
+- **BATTLE INFO says when a game's battles can't be read yet** (HeartGold, SoulSilver and the carts whose battles are not mapped), instead of "No Battle" in the middle of one.
+- **Android: a second display keeps up with the game.** On dual-screen handhelds and phones with a second display (SECOND SCREEN under Display), the DS screen there is drawn straight to that display at the game's own frame rate (it fell to about 50 a second, unevenly), with sharp pixels instead of a blurred picture, and COMPANION there no longer makes the game stutter: it is drawn again only when what it shows changes, on dark glass unless FROSTED GLASS is on.
+- **Android: a game on your home screen.** A game's menu has Add To Phone Home Screen: a shortcut with the game's picture that starts that game straight away (Android 8 and later; the phone asks where to put it).
+- **Online play: the DS games can connect again** (#149). The console's Wi-Fi now reaches the internet (through melonDS's user-mode network), so a custom DNS set in the game's Nintendo Wi-Fi Connection settings (Wiimmfi, Pokemon Classic Network) works on Windows, Linux, Steam Deck, Mac, Android, iPhone and iPad. Not on the Switch yet.
+- **HeartGold and SoulSilver: the Trainer Card shows its badges** beside the card in widescreen, as Platinum's does. Only the card was shown, so the badges needed a two-screen layout.
+- **Fast forward stays on while you walk** (#156) in Black, White, Black 2, White 2 and the games' other languages: every direction pressed dropped it to normal speed for a quarter second. In the GBA games, fast forward switched on (Toggle, or the menu) also stays on whatever is pressed.
+- **The game list shows Pokemon games only** (#152): other GBA ROMs in the folder (Wario Land 4) are left out.
+- **Linux AppImage and Steam Deck: ROMs beside the AppImage are found** (#150), loose or in a roms folder next to it, as well as in ~/.local/share/pokemon-ds-wide/roms.
+- **ROM hacks with another region's game code play** (#134, HeartGold Origins): a changed Japanese, Korean, German or Italian ROM was refused as "not validated"; it now plays as a hack with its own save.
+- **4:3 screens: the launcher's pages fit** (#144, Retroid Pocket Nova): Launcher, Hub, ROMs and About kept their list column so narrow that the names overlapped. The ROMs page's details and the About page's QR codes now leave the buttons room.
+- **iPhone: the game list keeps clear of the Dynamic Island and the home bar** (#153).
+- **Widescreen for Emerald, FireRed and LeafGreen in French, German, Spanish and Italian, and Japanese Emerald** (#161). Before, only the English releases had it. (Japanese FireRed and LeafGreen are laid out too differently for now.)
+- **A combined Pokédex in the Hub** (#165): every Pokémon caught or seen in any of your games' saves, in one Pokédex. The National Pokédex and each region (Kanto to Alola) with how many are caught and seen, and each Pokémon's icon: in colour if caught, dimmed if seen.
+- **GBA, widescreen: the START menu sits at the right edge of the wide picture** (#131), in Emerald, FireRed and LeafGreen, and in FireRed and LeafGreen its help bar along the bottom reaches both edges. Before, they stayed at the GBA's own width in the middle.
+- **Widescreen for popular GBA ROM hacks: Radical Red 4.1, Unbound 2.1.1.1, Emerald Legacy 1.1.4, Inclement Emerald 1.13 and Monomyth 1.1.** Each has a widescreen patch of its own, made for that release (Radical Red and Unbound from FireRed's, as they keep its code where it was; Emerald Legacy and Inclement Emerald built from their own published source; Monomyth's matched to its own build of Emerald's code, with its map layers kept clear of the speaker portraits). Put the hack's ROM, or its patch beside your ROM, in the ROMs folder as usual. The DS hacks tested (Renegade Platinum, Following Renegade Platinum, Sacred Gold, Heartfelt Gold, Volt White 2 Redux, Following White 2) already play in widescreen and at 60 fps like their games.
+- **GBA ROM hacks that can't take their game's widescreen patch now play as they are** (#163): ones rebuilt from the decompilation, whose code is arranged differently, and ones using the space the patch is written into. Before, the patch was put on anyway and wrote over the hack: Emerald Legacy froze after the professor's introduction. Hacks that only changed parts the patch replaces still get widescreen, as before.
+- **iPhone and iPad: a controller's B no longer opens Fulldex's menu, and one press on the D-pad moves a menu's cursor once** (#166). iOS also passed the controller's buttons on as keyboard keys (B as Escape, the D-pad as the arrow keys), so each press counted twice. Those keys are now ignored unless a keyboard is connected.
+- **No more shimmering pixels on screens the DS picture does not divide into evenly** (#69), such as a 720-line phone or the Steam Deck. With SMOOTH SCALING off, the DS pixels used to come out in two sizes (3 and 4 lines on a 720-line screen), which shifted about as the camera moved. Now every pixel is the same size and only the seams between them are blended. With SMOOTH SCALING on, the game picture is now softened with widescreen off too (before, it stayed sharp).
+- **Diamond, Pearl, Platinum, HeartGold and SoulSilver: a trainer battle's party Poke Balls no longer stretch** in widescreen (#159). They are moved out with their bar, as the HP boxes are, instead of being stretched with the background between the two sides.
+
+- **Pokémon Omega Ruby and Alpha Sapphire join the list, in beta** (the 3DS Beta tab; their tiles say 3DS Beta), played by their own native programs from the player's own dump. **Windows:** a dump (.3ds) in the roms folder is listed; the first time it is chosen, its code is built from the dump once (5 to 15 minutes, the list showing how it goes, other games still playable), then it plays and quitting it returns to the list. The program comes in the download's 3ds folder; each game keeps its own folder and saves there. **Switch:** the folders the FullDex Builder makes are listed (one tile a game) and started from the list. **Android** (64-bit phones, with the Omega Ruby project's kit built into the app): a dump in the ROM folders is copied into FullDex the first time it is chosen, then plays on a screen of its own and returns to the list. The first Play copies the dump in (after checking there is room) and then starts it. The game's menu has Build For Best Speed (on the phone, about 25 minutes; Game Code Built once done, and the tile says 3DS · Built) and Use Game Code From PC (the FullDex Builder's). In the 3DS games the FullDex menu works by touch, the game's touch screen takes quick taps, the on-screen Start and Select reach the game, the game uses the screen round a phone's camera, and Display has Battle Button Size (80 to 160%, 120% on phones). Their COMING SOON tiles are gone.
+- **Catching a Pokémon: the nickname question no longer covers it** (#62). Only the Yes and No buttons are shown, at the right above the message, in every aspect ratio. In widescreen the Pokémon just caught is no longer cut in half.
+- **HG-Engine hacks (Heartfelt Gold and others): the Mega Evolution button has its place in the battle panel.** When a Pokémon can Mega Evolve, the move list is no longer replaced by the whole touch screen pasted over the battle: the button sits at the right end of the panel beside the four moves, in every aspect ratio. Right from the moves picks it, A turns Mega Evolution on or off (its symbol lights up as in the game), and left goes back to the moves; clicking or tapping it works too.
+- **HeartGold and SoulSilver: the radio's words stay in view in widescreen.**
+- **HeartGold and SoulSilver (and the hacks built on them, as Heartfelt Gold): the text boxes, the Running Shoes button and FIGHT sit straight.** In widescreen the overworld's text box, in every frame style, and the sign with the area's name no longer have bars of their frame's colour sticking out of them to the edges of the view. In the single-screen view the Running Shoes button beside the X menu has its shoes in its middle (they sat to the right), and FIGHT's Pokémon icon and label are in the middle of the button, not left of it and against its top edge. The X menu's panel no longer has a strip of the touch screen's grey background under it or a thicker edge on its right, its edge is the same all round, it sits in the middle of the view's height, and its MENU heading is in the middle of the panel.
+- **Black, White, Black 2 and White 2: the battle's buttons look like part of the battle, not a piece of the touch screen.** With BATTLE BUTTONS at STRIP (now the default in all four games, on any screen shape), FIGHT, BAG, RUN and POKÉMON sit on the message box as rounded buttons like the moves, in the same two rows the moves take: FIGHT across the top, BAG, RUN and POKÉMON under it, each with the game's own label and colours (and they light up when pressed, as the game's do). In double and triple battles FIGHT shows your Pokémon's icons beside its label. The moves and the targets in double and triple battles keep their own shapes, without the touch screen's Poké Ball behind them, and back, SHIFT and the rotation buttons beside them are rounded too. The game's cursor stays on the button it is on, clicks and taps land on the button they look like they land on, and the rows of Poké Balls for each side's party sit under the HP boxes. The question about switching Pokémon has its answers on the message box the same way, the HP boxes no longer jump back to their old places while it is asked, and the view no longer goes black for a moment as the party or the Bag opens. CORNER and PANEL are still there.
+- **Fast forward on Android is smooth, and faster.** Frames nobody sees no longer draw their 3D picture, the 3D thread keeps to the fast cores, and pictures reach the screen at an even pace. On a Pixel 9 Pro XL at 4x it went from about 2.2x with uneven pictures to 2.4x with even ones. The speed chosen is the most it will go: a phone runs as fast as it can keep smooth.
+- **DS fast forward: the music plays at its normal tempo and pitch** on Windows, Linux and Android, by playing the game's own music on a second, silent copy of the console (adapted from PokéDaisy). Switch, Mac, iPhone and iPad keep the earlier way for now.
+- **GBA games: the pause menu is the DS games' glass menu**, and **Save and Load have ten slots** with a picture of where each was saved, as in the DS games. A state saved before this update is Slot 1.
+- **Windows: steadier frame times** (#17). The wait before each picture woke up late on the system timer, about one picture in five on a 240 Hz screen; it now uses a precise timer.
+- **Android: WORLD ON GPU.** The widescreen world is drawn by the phone's graphics chip (OpenGL ES 3.2), with the processor as a fallback. On a Pixel 9 Pro XL this cut the power used at 60 FPS by about two thirds. The frame clock also follows the screen's own 60 Hz.
+- **Touch controls: hide single buttons and choose how much they show.** In Touch Controls, HIDE takes the picked control off the screen (it stays in the editor, dim, so SHOW brings it back) and VISIBILITY sets them all to 100, 75, 50 or 25%. DS and GBA games; MENU always stays. Each control could already be resized on its own.
+- **Android: the in-game menus scroll by touch** (#117), also when the swipe starts on a heading.
+- **Moving Pokémon between games: trade evolutions keep the right Ability.** A Gen 4 Pokémon also keeps its personality value. (One already evolved this way can't be repaired, but the hub's backup of the save can be restored.)
+- **Launcher: Continue starts the last game** when tapped or clicked (it opened the game's menu), and **Android's Play starts a game found in the app's own folder** instead of asking for a ROMs folder first.
+- **GBA ROM hacks try widescreen** as their base game does.
+- **Black 2 and White 2: tidier edges** on the title screen and the banner corners in widescreen.
+- **New text translated** into Spanish, Italian, French, German, Japanese and Korean.
+
+- **The Tiles carousel slides.** The covers move and grow smoothly to the next game with the arrows, a click or a swipe, and follow the finger or the mouse while it drags.
+- **A ROM hack is shown by its own name** (Renegade Platinum, not Platinum) on the home screen.
+- **The game list finds the controller again after a GBA game** on a computer.
+
+- Choose Hold or Toggle for the fast-forward button in launcher settings and in-game playback settings, shared by DS and GBA. Toggle works with a keyboard or controller, and with the DS on-screen button; the GBA on-screen button stays a tap on, a tap off.
+
+- **Android restores fullscreen after resume/unlock.** Reapply system-bar and layout state when focus returns, with a bounded retry after the unlock transition. Windowed/multi-window mode, open keyboards and the chosen cutout preference are preserved. Retroid Pocket 6 hardware confirmation is pending.
+
+- **Layout choices have mini previews.** Sidebar, Grid Only and Tiles appear together in the preview panel, with the active choice outlined. Tap a miniature to select it; phones show their two supported grid layouts.
+
+- **Grid Only launcher layout** hides Continue Playing and uses its space for more same-sized game cards. Sidebar and Tiles remain available.
+- **Launcher swipes coast gently and the mouse wheel scrolls the grid smoothly**, including fractional trackpad movement. A new press, controller navigation or an open menu stops coasting.
+- **Click the left stick to cycle visible companion tabs.** Existing custom button bindings take priority. Battle automatically opens its tab once when combat begins, allowing manual tab changes during the battle.
+
+- **The launcher grid shows partially visible rows.** Games fill the available grid area and scroll through its edges instead of disappearing until their whole card fits. Headers and bottom controls stay clear.
+
+- **Fixed aspect ratios keep world geometry aligned on ultrawide screens** (#139). The 3D world, 2D overlays and coverage checks use the same selected view width instead of stretching the world beneath the side bars.
+
+- **Fast-forward sound stays close to the picture** (#123), in the DS and the GBA games. The music keeps its own speed and pitch, and what is heard is never more than about two seconds behind the game (it could fall half a minute behind). Letting go of fast forward goes straight back to the live sound.
+
+- **ROM imports preserve different games sharing a filename.** An incoming ROM cannot overwrite a different existing ROM. Failed GBA imports also cannot launch the old same-named file, and read failures no longer count as identical file contents.
+
+- **Wi-Fi firmware settings survive failed replacements.** The previous settings file is retained when a write cannot be installed; Switch keeps a rollback copy, and puts it back or clears it at the next start or save if a save was cut short. Oversized or incomplete firmware files are rejected with bounded memory use before starting a DS game.
+
+- **Android document-provider folders can import DS and GBA ROMs** (#124). Declining broad file access no longer cancels the folder picker. Unsupported filesystem providers use bounded background imports with clear success/failure messages; source saves are never imported or overwritten. Existing save locations are pinned before changing ROM folders.
+
+- **Android frontends can open a DS ROM directly** (#98). Granted document links are imported safely when no ordinary file path is available; failed imports keep the previous file. An active game is never replaced by a new request.
+- **Direct DS launches keep save checks and the existing save folder**, including files outside the selected ROM library.
+
+- **Optional battle timing logs** record game-frame rate, active speed and generated interpolation frames to help distinguish speed changes from uneven animation.
+
+- **Steam Deck game shortcuts target the selected ROM**, including hacks and multiple games sharing a code. Names and icons are kept separate, and filenames with spaces or special characters are escaped.
+- **New Steam Deck setups use Start for pause**, for DS and GBA. Existing saved button choices are kept. Confirmation menus also recover safely from an invalid selection.
+
+- **Phone confirmation dialogs are easier to read and tap.** Quit and other confirmation cards use larger text and buttons sized for touch in both orientations.
+
+- **Very wide GBA screens keep full-screen backgrounds while hiding repeated windows** (#131).
+  The level-up window no longer repeats at the opposite edge, and a background that reaches
+  an edge can still fill that side of the wide view. The START-menu/help-bar width is unchanged.
+
+- **FAST FORWARD stays as you left it** (#136). The DS and GBA pause-menu choice is remembered
+  across launches and shared when changing between DS and GBA games. Held shortcuts and the
+  GBA on-screen fast-forward button remain temporary.
+
+- **Choose LCD effects before launching a game.** Launcher Display settings now include DS Screen Filter (Off, Scanlines, LCD Grid) and GBA LCD Effect, with choices shared with the in-game menus.
+
+- **Custom-sized screenshots keep clean overlays.** Window-sized text and menus are omitted when their dimensions differ from the requested export, avoiding scrambled rows.
+
+- **Launcher pages refresh when scrolled.** Cached page images now follow detail, list and release-note scroll positions.
+
+- **Portrait About pages scroll inside their panel.** Support codes and long credits stay above the navigation bar, and hidden links cannot be tapped.
+
+- **Closing the Windows launcher exits cleanly.** Its music-status worker is stopped before the application finishes, including when media controls are unavailable.
+
+- **Launcher dialog arrows act once with overlapping inputs.** Controller remappings keep their first direction press, and navigating a dialog no longer moves the game list behind it.
+
+- **Import game pictures on Linux and Steam Deck.** Change Picture now has a folder browser for PNG and JPEG files. Pictures for games with the same filename are kept separately.
+
+- **Unreadable ROM and snapshot files stop cleanly when a file seek fails.** Invalid file lengths are rejected before allocating memory.
+
+- **Modified regional DS games can use the ROM-hack launch path.** A recognised hack is no longer rejected for differing from its clean regional release; it uses normal emulation and keeps its separate save.
+
+- **Portrait ROMs page keeps controller actions in view.** Lower buttons scroll into reach, and the entire last button can be reached by touch scrolling.
+
+- **DS fullscreen shows the mouse or trackpad pointer while it is used.** The pointer stays visible during clicks and drags, then hides after a short idle period.
+
+- **Launcher: overlapping keyboard and controller presses act once.** A Steam Input press arriving through both paths no longer selects twice or skips a menu level.
+
+- **GBA menus accept mouse and trackpad clicks.** Click the pause menu and game list without enabling on-screen touch controls.
+
+- **Choose a shared ROM folder from the launcher.** The ROMs page lets PC and Android players use an existing library without moving their saves.
+- **iOS: SideStore can register the app name.** Both app names now use Pokemon Fulldex without an accented letter.
+- **Pause menu on touch screens: swipe settings rows to scroll.** Swiping no longer changes the setting under your finger; tapping still selects it.
+- **DS cheats can be named after a ROM.** A ROM-specific cheat file takes priority over the game-code files, and each ROM hack keeps its own enabled cheats.
+- **A player's own clean game is not taken for a hack.** A copy whose program and files are a clean release's keeps the game's save and features, even where the dump differs from the listed one outside the game itself (the secure area, the padding at the end).
+
+- **Expanded DS ROM hacks get their own saves.** A ROM larger than its clean release is recognised as modified even if its code fingerprint, or an older cached result, says clean.
+- **GBA ultrawide screens: small text backgrounds no longer wrap across the picture.** The level-up window is kept from repeating at the opposite edge.
+- **DS ROM hacks keep their own map memory and wild encounters.** Original-game memory modifications are no longer attached to recognised hacks.
+
+- **Switch: always close the network before handing a game back to the loader.** The launcher
+  no longer relies only on registering a shutdown callback, which the Switch runtime can refuse
+  when its callback table fills up. This targets the black screen after selecting a game.
+
+- **ROM checks use less memory before starting a DS game.** File tables and fingerprint regions
+  are read in blocks. If the background check cannot start, the launcher logs the failure instead
+  of closing. Switch logs now show the launch stages to help investigate black-screen reports.
+
+- **RetroAchievements: a wrong clock is named when logging in fails.** A device whose date is
+  wrong (a Switch set years ahead, often) cannot check the server's certificate, and the settings
+  only said LOGIN FAILED. They now say CHECK THE CLOCK, and the message asks whether the date and
+  time are right.
+- **Launcher: a save named after the ROM is found.** A save brought from another emulator or a flashcart
+  (`Pokemon - Edicion Negra 2.sav` beside `Pokemon - Edicion Negra 2.nds`) is used when the game's own save
+  (`black2-es.sav`) is not there. Another game's save name is never borrowed.
+- **SoulSilver: the wild Pokémon's slide to the right of a wide battle follows the game's frames.** It was
+  timed by how many pictures were drawn, so the display rate, skipped frames or screenshots changed
+  when (and whether) it happened.
+- **SoulSilver and HeartGold battles: no more flash of the touch screen in the middle of a battle.** A wild
+  Pokemon breaking out of a Poke Ball, an enemy's Vine Whip, or your own Pokemon being sent out after a
+  switch briefly ran code of the Bag and party screens, and the view jumped to the 4:3 touch-screen
+  picture (a Poke Ball background) for about ten frames. The Bag and party layout now waits for the
+  Bag or party itself.
+- **HeartGold and SoulSilver: Fly no longer flashes both screens at 4:3 when you land.** For about
+  half a second after the flight the two screens were joined at 4:3 (the overworld above the start
+  menu) before the wide view came back; the world now stays up instead.
+- **SoulSilver and HeartGold: an evolution from a Rare Candy in the Bag fills the wide view.** Its
+  sides carry on the scene's colours instead of black bars (only a battle had its edges continued),
+  and its text box reaches across the view instead of stopping at 4:3.
+- **SoulSilver/HeartGold: the Poke Mart's item panel no longer shows a sliver of the map above it.** The
+  description strip taken from the top screen started a row too high.
+- **GBA games: the pause menu works like the DS games'.** On the Switch, + is the GBA's START and
+  + and - together open the pause menu (START BUTTON in CONTROLS swaps them); a lone + or - reaches
+  the game a moment later, so the pair is never taken for one of them. The menu has the DS games'
+  DISPLAY, SOUND and CONTROLS pages and CHEATS, and the settings the DS games share (ASPECT RATIO,
+  smooth scaling, VOLUME in tens, FAST FORWARD SOUND, FPS COUNTER, BORDERLESS FULLSCREEN) are the
+  same setting in both.
+- **GBA games: fast forward like the DS games'.** The music carries on at its normal speed while
+  the game runs ahead (FAST FORWARD SOUND off: silent), and a quick tap of a direction moves a menu
+  cursor once (#73).
+- **GBA games: new display options.** HD FILTER redraws the pixel art with smooth edges (xBRZ by
+  Zenju, GPLv3), LCD EFFECT adds a faint grid like a GBA's screen, and COLOUR CORRECTION shows the
+  colours as a GBA's screen did. SCALING keeps SHARP, SMOOTH and PIXEL PERFECT (whole-number zooms
+  only), now explained, and ASPECT RATIO (AUTO, 16:9, 16:10, 3:2, 4:3) replaces WIDESCREEN.
+- **Switch: the GBA games' sound is no longer crackly or sped up.** They asked the Switch for
+  512-sample sound buffers, which ran dry between them: it played about 41,000 samples a second
+  instead of 48,000, so sound piled up and was thrown away. Now 2048, as big as the DS games' and more.
+- **LOAD STATE: a damaged state is refused, not half-loaded.** A state that fails partway
+  (corrupt or from another version) used to report "STATE LOADED" over a half-restored
+  console. It now says so, keeps your save as it was, and restarts the game on it.
+  (Follow-up to #34.)
+- **Settings file with Windows line endings** (edited in Notepad, or copied from Windows) is read
+  properly: before, every on/off and view setting in it was ignored and the next save overwrote them.
+- **Setup program: an incomplete or wrong ROM gets a clear message** instead of a Python error, and `--rom` with a missing file or value stops with a usage line.
+- **Steadier frame times on screens that are not 60 Hz** (such as 144 Hz): each picture is now
+  handed over at its even time, instead of after the next frame's drawing, which took a
+  different time from one frame to the next. Measured on SoulSilver in the overworld at
+  144 Hz: the spread of the time between pictures fell from 0.6 ms to 0.03 ms.
+- **Keyboard: the key that closes the pause menu no longer reaches the game.** Choosing RESUME
+  with the A key (or backing out with B, or START's Enter) passed that key on to the game for
+  as long as it was held, as a controller's buttons already did not.
+- **Game list: importing a save no longer destroys the one already there.** A dropped `.sav`
+  with the name of an existing save now keeps the old one as `<name>.sav.before-import.bak`;
+  `file://` paths with `%20` and the like import, and `--rom x.gba` is imported once, not twice.
+- **Hybrid layout: a click on the small top-screen inset no longer touches the game.** With the
+  touch screen large and the top screen drawn over its corner (4:3 windows), clicking the inset
+  tapped the touch screen hidden under it.
+- **A save that cannot be read is no longer started over.** If the save file is there but unreadable
+  (wrong permissions, a failing drive), the game now stops with a message instead of starting a
+  new game and writing over it at the first in-game save.
+- **Pause menu: the mouse can click its rows** (PC), as a finger taps them on a touch screen;
+  clicking beside the box closes it.
+- **Forgetting a move (TM, level-up): the new move and the Cancel button show** on the
+  widescreen summary. They were cut off below the moves list.
+
+- **HeartGold and SoulSilver: the Apricorn Box, Pal Pad and Berry Pots screens are whole again.**
+  Opened from the Bag, they were shown as a cropped start-menu panel (the Apricorn Box's message
+  cut off and its CLOSE button missing, the Pal Pad's menu and the pots' row cut at the edge);
+  they now show the touch screen like the other bottom-screen applications.
+- **HeartGold and SoulSilver: the Vs. Recorder is whole.** Used from the Bag's Key Items, its
+  "TOUCH HERE!" title and its menu (Battle Videos, Frontier Record) were shown as a cropped
+  start-menu panel beside a green top screen; they now show the touch screen like the other
+  bottom-screen applications.
+- **Widescreen overworld: the door wipe covers the whole view.** Coming out of a building the world's 4:3 middle showed at once while only the sides were wiped open; now the black rows of the wipe cross the full width.
+- **SoulSilver and HeartGold: the Running Shoes button beside the X menu has a right edge.** The game
+  draws the button past the edge of its screen, so the copy was cut off flat; its outline is now
+  closed on the right as on the left.
+- **Cheats page: the details strip fits on small screens.** At 800x480 (Android handhelds) or
+  smaller the cheat list was as tall as the screen, so a cheat's full name and the database's
+  note under it were cut off the bottom. The list now leaves room for the strip.
+- **HeartGold and SoulSilver: Fly's sky band fills the whole width.** The sky behind the player
+  during the fly-away and landing stopped at the screen's right edge on a wide view, with the
+  world showing beside it (its outermost column belongs to the world); it now goes on to both edges.
+- **Graphics-chip 3D at DS resolution (`--wide-gpu`, the Switch default): shapes and textures
+  sit on the same pixels as the software renderer's** (signs keep their top row, floors no
+  longer shift by a pixel).
+
+- **Pokémon summary view: the backing panel's corners are rounded in the window too.** The
+  graphics-card drawing filled the panel square over its rounded outline, so the corners showed
+  the panel's colour outside the curve; the headless pictures were right.
+- **Smooth scaling: the Summary screen's lower half no longer loses its EXP bar** (and other
+  trimmed rims): the filtered compose now honours the same rim and corner-sprite trimming as the
+  sharp one and the GPU path.
+- **Black 2 and White 2: battle questions keep their buttons** until you answer ("Will you
+  switch your Pokémon?", "Use next Pokémon?"), in every language. The question stays full size
+  with the battle, and both answers sit at the end of the message bar (Black and White too).
+  (Thanks to ahrhamza, PR #35, and IamCarron, PR #70, for the other languages' addresses.)
+- **Black, White, Black 2 and White 2: the Bag shows both screens side by side** once an
+  item is chosen, as on the DS, so its messages are never covered and a TM's type, power,
+  accuracy and PP are all visible. (Thanks to ahrhamza, PR #35.)
+- **Fast forward: a quick tap moves a menu cursor once** (#73). The games repeat a held
+  direction after a few frames, so at 4x a tap moved it two or three places. A direction's
+  first quarter second now runs at normal speed; held longer, fast forward carries on.
+- **Switch: saves in a saves folder** beside the program; existing saves (and their save
+  states) move there the first time, none replaced. Only Fulldex's own folders: another app
+  that keeps saves beside its ROMs is left alone. Older versions do not look there.
+  (Thanks to nicolvus, PR #51.)
+- **Spanish Black, Black 2 and White 2 fully supported**, like Spanish White: any copy of the
+  game works, not only the exact dump the beta profiles were made from. (Thanks to IamCarron, PR #71.)
+
+- Diamond and Pearl in more languages (experimental, like English Diamond/Pearl): Diamond in German
+  and Italian, Pearl in French, Spanish, German and Korean. Each has its own save (pearl-fr.sav,
+  diamond-de.sav, ...). Japanese Diamond and Pearl are not supported yet.
+- Cheats for the GBA games: CHEATS in their pause menu, 15 built in for Emerald, FireRed, LeafGreen and Ultra Violet (walk through walls, max money, Rare Candies, Master Balls, shiny encounters, always catch, infinite HP and PP, double EXP and more), all off until turned on; achievements pause while any is on, as for the DS games (`frontend/gba_cheats.h`).
+
+- Cheats built in for every DS game: 15 popular codes (walk through walls, max money, Rare Candies, Master Balls, shiny encounters, always catch, infinite HP and PP, double EXP and more) in a POPULAR CHEATS folder under CHEATS, for US, European, Spanish, German, French and Italian versions. All are off until turned on. From DeadSkullzJr's database via libretro-database (`tools/cheats/make_builtin_cheats.py`).
 
 - Windows: allow repeated saves of a custom touch layout while preserving the previous layout if replacement fails.
 
@@ -18,6 +516,43 @@
 - iPhone and iPad: wait for the active app scene before opening the game list, and keep rendering aligned when the available display changes.
 
 - iPhone and iPad: adopt the modern app lifecycle to fix launch failures on iOS 27, and size the game window to the available display when folding, unfolding or resizing.
+
+- Companion text keeps readable Latin letters when the game uses accents, rather than leaving gaps in names and descriptions.
+
+- Battle reference pages account for selected ability/item immunities and show party move-coverage comparisons. Variable-type and special-damage moves are marked for separate checks. These are static matchups, not damage or safe-switch predictions.
+
+- On-screen game buttons no longer cover native pause menus or intercept taps on their top rows. Game controls return when the menu closes.
+
+- Browse regular encounter tables from Location or a searched place, including time/season and conditional tables where mapped. These are reference lists; scripted events and slot probabilities are not included.
+
+- Location pages now open the reference map without enabling a permanent companion window. Supported games show mapped place names and a player-block or area/exit marker where verified data is available.
+- Correct live Gen4 map IDs so the displayed coordinates and map refer to the same location.
+
+- Search companion reference data for Pokémon, items, moves, places and trainer teams. Names, move values and trainer teams come from the loaded game; results can include spoilers. Search supports typing or selecting letters with a controller.
+- Expand authored, reveal-on-request guide hints to 37 per HGSS version, 23 for Platinum and 12 for Black, including field-move locations and common story obstacles.
+
+- Correct Platinum battle-scene detection and reject empty battlers. Correct Black's Pokédex ability fields, including hidden abilities; companion Pokédex pages also show base stats and abilities.
+
+- The companion Position tab can show a full reference region map read from supported DS games. Showing it is explicit because it includes places not yet visited; unlock progress is not applied. Black also shows mapped place names.
+
+- Bag entries now open descriptions read from the supported game's own text, with current bag quantities and party holders. Item use stays in the game.
+
+- Companion Pokédex and guide navigation now opens each new entry at the top, so a previous entry's text page cannot hide its introduction.
+
+- Evolution conditions are also shown in the optional companion Pokédex, using the same game data as the pause menu.
+
+- The optional companion display now browses bag pockets, shows stack and item totals, and identifies empty pockets. Use the bottom arrows to change pockets and the text paging control for longer lists.
+
+- Touching party rows, dated save slots and other rows with informational values opens them correctly, matching keyboard/controller selection.
+
+- Optional Features in the launcher and pause menu lets you enable live companion updates, quick-action shortcuts, save-state thumbnails, recent-play history, second-screen artwork and GBA mirroring individually. These extras start off; existing display choices and save protections are retained.
+- Save-state previews are hidden when they are older than the state, so turning thumbnails off cannot leave a misleading old picture.
+
+- Add read-only companion party summaries, bag pockets and Pokédex progress/details for verified English DS profiles. Names and reference data are read from the player's own ROM; other revisions show an unsupported notice.
+
+- Android DS games: optional second-display touchscreen, with merged gameplay or separate DS top/bottom screens. The normal layout is retained when no second display is available. Hardware validation is pending.
+
+- TYPE MATCHUPS in the DS pause menu shows attack effectiveness against one or two manually selected types, adapted from PokeDaisy. It uses the original Gen 3-5 chart; abilities, items and move-specific exceptions are not included.
 
 - Android launcher defaults to landscape with rotation locked, follows device orientation with auto-rotate enabled, and uses larger settings text in both orientations with wrapped values.
 
@@ -120,8 +655,7 @@
 - French revision 0 ROMs of Black, White, Black 2, White 2, SoulSilver, HeartGold
   and Platinum, with separate French saves and regional widescreen map profiles.
 - Platinum: controller answers work with the French introduction's OUI/NON buttons.
-
-- **A new address: github.com/mamesj/pokemon-fulldex** (the old pokemon-ds-widescreen address
+- **A new address: github.com/mamesj/fulldex** (the old pokemon-ds-widescreen address
   still leads there). The bug report link, the PC download's `README.txt` and the Linux
   AppImage's updates use it.
 - **The README:** a new trailer (the new name, the GBA games, RetroAchievements, cheats and the
